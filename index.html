@@ -3629,7 +3629,7 @@ function syncAttachedText(){
   });
 }
 function attachText(p,host,mode){
-  p.hostId=host.id;
+  p.hostId=host.id;p._flipHostId=null;
   p.fitMode=mode||(ROUND_HOSTS[host.type]?"curve":"fit");
   if(p.fitMode==="curve"&&p.type!=="hole-text"&&p.d>1.6)p.d=1.4;
   rebuild();
@@ -3640,7 +3640,7 @@ function attachText(p,host,mode){
 function detachText(p,drop){
   var box=partBoxes[p.id]||rawBBox(p);
   var cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2;
-  p.hostId=null;p.fitMode="flat";p._fitFace=null;p._lines=null;
+  p.hostId=null;p._flipHostId=null;p.fitMode="flat";p._fitFace=null;p._lines=null;
   p.x=Math.round(cx*10)/10;p.z=Math.round(cz*10)/10;
   p.lift=Math.max(0,box.min.y);
   if(drop)p.lift=supportInfo(p,p.x,p.z,null,1e9).top;
@@ -3652,8 +3652,24 @@ function detachText(p,drop){
    those moves are pure transforms and never resize or flatten the text. */
 function freezeAttachedText(p){
   if(!isTextType(p)||!p.hostId)return false;
+  /* remember the host for flipping: a flip detaches the letters so the
+     auto-fit can't unmirror them, but the next flip of that part must
+     still take its letters with it */
+  p._flipHostId=p.hostId;
   p.hostId=null;
   return true;
+}
+/* letters that belong to a part for flipping: still attached, or
+   detached by an earlier flip/spin but still sitting on the part */
+function flipLinkedLetters(p){
+  var hostBox=null;
+  return state.parts.filter(function(q){
+    if(q.id===p.id||!isTextType(q))return false;
+    if(q.hostId===p.id)return true;
+    if(q._flipHostId!==p.id)return false;
+    if(!hostBox)hostBox=rawBBox(p).expandByScalar(2);
+    return rawBBox(q).intersectsBox(hostBox);
+  });
 }
 /* highest solid top under a point — this is what stacking sits on.
    excludeId may be one part id or a map of ids (e.g. drag followers:
@@ -7087,7 +7103,7 @@ function insertCopy(src,at){
   snapshot();
   var copy=clonePartData(src);copy.id=uid++;
   copy.name=copyName(src.name);
-  if(isTextType(copy))copy.hostId=null; /* keep exact size and look */
+  if(isTextType(copy)){copy.hostId=null;copy._flipHostId=null;}
   if(at){
     copy.x=Math.max(-85,Math.min(85,Math.round(at.x*10)/10));
     copy.z=Math.max(-60,Math.min(60,Math.round(at.z*10)/10));
@@ -7168,7 +7184,9 @@ function deleteSelected(){
   }
   snapshot("Delete "+group.length+" parts");
   var ids={};group.forEach(function(p){ids[p.id]=1;});
-  state.parts.forEach(function(q){if(ids[q.hostId])q.hostId=null;});
+  state.parts.forEach(function(q){
+    if(ids[q.hostId])q.hostId=null;
+    if(ids[q._flipHostId])q._flipHostId=null;});
   state.parts=state.parts.filter(function(p){return !ids[p.id];});
   multiSel=[];
   state.sel=state.parts.length?state.parts[0].id:null;
@@ -7210,6 +7228,8 @@ function pasteGroup(at){
   copies.forEach(function(copy){
     if(copy.hostId&&idMap[copy.hostId])copy.hostId=idMap[copy.hostId];
     else if(isTextType(copy))copy.hostId=null;
+    copy._flipHostId=copy._flipHostId&&idMap[copy._flipHostId]
+      ?idMap[copy._flipHostId]:null;
   });
   if(replace){
     state.parts=copies;
@@ -7249,6 +7269,7 @@ function duplicatePart(p){
 function removePart(p){
   state.parts.forEach(function(q){
     if(q.hostId===p.id)q.hostId=null; /* letters keep their size */
+    if(q._flipHostId===p.id)q._flipHostId=null;
   });
   var idx=state.parts.indexOf(p);
   state.parts=state.parts.filter(function(q){return q.id!==p.id;});
@@ -7316,6 +7337,19 @@ function flipOrientation(p,axis){
 }
 function flipPart(p,axis){
   if(p.locked){toast(p.name+" is locked — unlock it in Parts first.");return;}
+  /* Letters attached to this part flip WITH it, around the part's own
+     center. Flipping the host alone left the letters behind: the next
+     rebuild re-fitted them unmirrored onto the flipped part, so on a
+     name plate or keychain the flip looked like it did nothing. */
+  var letters=flipLinkedLetters(p);
+  if(letters.length){
+    var hb=rawBBox(p),union=hb.clone();
+    letters.forEach(function(q){union.union(rawBBox(q));});
+    flipParts([p].concat(letters),axis,p.name,{
+      x:(hb.min.x+hb.max.x)/2,z:(hb.min.z+hb.max.z)/2,
+      y:(union.min.y+union.max.y)/2});
+    return;
+  }
   snapshot("Flip "+p.name+" "+FLIP_DEFS[axis].label);
   var before=rawBBox(p);
   var froze=freezeAttachedText(p);
@@ -7329,10 +7363,20 @@ function flipPart(p,axis){
   toast("Flipped "+p.name+" "+FLIP_DEFS[axis].label+
     (froze?" — letters detached so they flip with it.":"."));
 }
-function flipParts(parts,axis,label){
+function flipParts(parts,axis,label,center){
   if(!parts.length){
     toast("Nothing to flip yet — add a part first.");return;
   }
+  /* attached letters ride along with their host even when they weren't
+     selected themselves — otherwise they stay unflipped and re-fit onto
+     the mirrored part, undoing the flip where it shows most */
+  var have={};
+  parts.forEach(function(p){have[p.id]=1;});
+  parts.slice().forEach(function(p){
+    flipLinkedLetters(p).forEach(function(q){
+      if(!have[q.id]){have[q.id]=1;parts.push(q);}
+    });
+  });
   var locked=parts.filter(function(p){return p.locked;});
   if(locked.length){
     toast(locked.length+" locked part"+(locked.length>1?"s":"")+
@@ -7345,7 +7389,7 @@ function flipParts(parts,axis,label){
     var b=rawBBox(p);
     if(!box)box=b;else box.union(b);
   });
-  var c={x:(box.min.x+box.max.x)/2,y:(box.min.y+box.max.y)/2,
+  var c=center||{x:(box.min.x+box.max.x)/2,y:(box.min.y+box.max.y)/2,
          z:(box.min.z+box.max.z)/2};
   var s=FLIP_DEFS[axis].signs,froze=0;
   parts.forEach(function(p){
@@ -7434,6 +7478,7 @@ function ctxItem(label,icon,opts){
   var b=document.createElement("button");
   b.className="ctx-item"+(opts.danger?" danger":"");
   b.setAttribute("role","menuitem");
+  b.setAttribute("aria-label",label);
   b.disabled=!!opts.disabled;
   b.innerHTML='<svg viewBox="0 0 24 24">'+(CTX_ICONS[icon]||"")+'</svg>'+
     '<span class="lbl"></span>'+(opts.key?'<span class="key">'+opts.key+'</span>':"");
@@ -7626,7 +7671,11 @@ document.addEventListener("wheel",function(e){
   if(!ctxMenu.hidden&&!ctxMenu.contains(e.target))closeCtxMenu();
 },{passive:true,capture:true});
 document.addEventListener("scroll",function(e){
-  if(!ctxMenu.hidden&&!ctxMenu.contains(e.target))closeCtxMenu();
+  if(ctxMenu.hidden||ctxMenu.contains(e.target))return;
+  /* opening the menu can make the side panel restore its scroll spot;
+     that programmatic scroll must not instantly close the menu */
+  if(performance.now()-ctxOpenedAt<450)return;
+  closeCtxMenu();
 },true);
 window.addEventListener("resize",closeCtxMenu);
 document.addEventListener("keydown",function(e){
@@ -7936,6 +7985,40 @@ function buildEditorInner(){
     wrap.appendChild(sliderRow("Spin",-180,180,1,function(){return p.rotY},function(v){p.rotY=v},"°"));
     wrap.appendChild(sliderRow("Tilt forward",-90,90,1,function(){return p.tiltX},function(v){p.tiltX=v},"°"));
     wrap.appendChild(sliderRow("Tilt sideways",-90,90,1,function(){return p.tiltZ},function(v){p.tiltZ=v},"°"));
+  }
+
+  /* Flip lives here as plain buttons, not only buried in the
+     right-click menu — left-right / front-back are true mirrors,
+     over turns it upside down, all in place at the same size.
+     Attached letters flip with their part. */
+  groupLabel(wrap,groupN>1?"Flip selected ("+groupN+" parts)":"Flip");
+  var flipRow=document.createElement("div");flipRow.className="btn-row";
+  flipRow.style.marginTop="4px";
+  [["lr","⇋ Left-right"],["fb","⇵ Front-back"],["over","⟲ Over"]]
+  .forEach(function(pr){
+    var b=document.createElement("button");b.className="btn btn-sm";
+    b.textContent=pr[1];
+    b.setAttribute("aria-label","Flip "+FLIP_DEFS[pr[0]].label+
+      (groupN>1?" (selected parts)":""));
+    b.addEventListener("click",function(){
+      if(groupN>1)flipParts(selectedGroup(),pr[0],"the selected parts");
+      else flipPart(p,pr[0]);
+    });
+    flipRow.appendChild(b);
+  });
+  wrap.appendChild(flipRow);
+  if(state.parts.length>1){
+    var flipAllRow=document.createElement("div");
+    flipAllRow.className="btn-row";flipAllRow.style.marginTop="6px";
+    [["lr","Project ⇋"],["fb","Project ⇵"],["over","Project ⟲"]]
+    .forEach(function(pr){
+      var b=document.createElement("button");b.className="btn btn-sm";
+      b.textContent=pr[1];
+      b.setAttribute("aria-label","Flip whole project "+FLIP_DEFS[pr[0]].label);
+      b.addEventListener("click",function(){flipWholeBuild(pr[0]);});
+      flipAllRow.appendChild(b);
+    });
+    wrap.appendChild(flipAllRow);
   }
 
   if(!isNeg(p)){
@@ -9000,6 +9083,7 @@ function sanitizeProject(proj){
     q.w=Math.max(.5,q.w);q.d=Math.max(.5,q.d);q.h=Math.max(.5,q.h);
     q.fx=q.fx<0?-1:1;q.fy=q.fy<0?-1:1;q.fz=q.fz<0?-1:1;
     q.hidden=!!q.hidden;q.locked=!!q.locked;
+    q._flipHostId=isFinite(q._flipHostId)?q._flipHostId:null;
     if(!Array.isArray(q.points))q.points=null;
     if(!Array.isArray(q.holes))q.holes=null;
     clean.parts.push(q);
@@ -10420,7 +10504,7 @@ function patternCopies(makeOne,label){
   for(var i=1;i<count;i++){
     var c=clonePartData(p);c.id=uid++;
     c.name=p.name+" "+(i+1);
-    if(isTextType(c))c.hostId=null; /* keep exact size and look */
+    if(isTextType(c)){c.hostId=null;c._flipHostId=null;}
     makeOne(c,i,count);
     state.parts.push(c);
   }
@@ -10453,7 +10537,7 @@ function mirrorPart(axis){
   if(state.parts.length>=56){toast("That's a lot of parts — delete one first.");return;}
   snapshot("Mirror "+p.name);
   var c=clonePartData(p);c.id=uid++;c.name=p.name+" mirror";
-  if(isTextType(c))c.hostId=null; /* keep exact size and look */
+  if(isTextType(c)){c.hostId=null;c._flipHostId=null;}
   if(axis==="x"){c.x=-p.x;c.rotY=-(p.rotY||0);c.tiltZ=-(p.tiltZ||0);}
   else{c.z=-p.z;c.rotY=180-(p.rotY||0);c.tiltX=-(p.tiltX||0);}
   if(Math.abs(c.x-p.x)<2&&Math.abs(c.z-p.z)<2)c.x+=p.w+6;
