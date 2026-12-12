@@ -190,6 +190,33 @@ input,select{font-family:inherit;color:inherit}
 .draw-dot{width:28px;height:28px;border-radius:50%;border:1px solid rgba(128,128,128,.45);padding:0}
 .draw-dot.sel{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
 
+/* chess designer: draggable revolve profile (Shapr3D-style side sketch) */
+.chess-profile-wrap{border:1.5px solid var(--line2);border-radius:12px;
+  background:var(--panel2);padding:6px 4px 2px;margin:10px 0 4px}
+.chess-profile{width:100%;height:232px;display:block;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.chess-profile .sil{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.chess-profile .axis{stroke:var(--mut);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+.chess-profile .grid{stroke:var(--line);stroke-width:1}
+.chess-profile .feat{stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.chess-profile .handle{fill:var(--panel);stroke:var(--accent);stroke-width:2.6;
+  cursor:grab}
+.chess-profile .handle:active{cursor:grabbing;fill:var(--accent)}
+.chess-profile .hlab{font-size:9.5px;font-weight:800;fill:var(--mut);
+  letter-spacing:.04em;text-transform:uppercase}
+.chess-readout{font-size:12.5px;font-weight:700;color:var(--body);
+  margin:6px 2px 0;line-height:1.5}
+.chess-readout span{color:var(--mut);font-weight:600}
+.chess-sliders .slider-row{grid-template-columns:104px 1fr 58px;margin:7px 0}
+.chess-sliders .slider-row label{font-size:12.5px}
+.chess-style-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.chess-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line2);
+  background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 8px 7px 12px;
+  font-size:12.5px;font-weight:700;min-height:36px}
+.chess-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chess-chip .x{border:none;background:transparent;color:inherit;font-weight:800;
+  padding:2px 5px;font-size:14px;line-height:1;cursor:pointer}
+
 /* Canva-style alignment label */
 .guide-label{position:absolute;left:50%;bottom:48px;transform:translate(-50%,6px);
   z-index:4;background:#db2777;color:#fff;border-radius:999px;padding:6px 13px;
@@ -215,6 +242,64 @@ input,select{font-family:inherit;color:inherit}
   font-size:12.5px;font-weight:800;white-space:nowrap;pointer-events:none;
   font-family:ui-monospace,Menlo,monospace;box-shadow:0 4px 14px rgba(124,58,237,.45)}
 .curve-readout[hidden]{display:none}
+/* square corner handles — drag to shrink/grow evenly (purple dots curve) */
+.resize-handle{position:absolute;z-index:6;width:30px;height:30px;margin:-15px 0 0 -15px;
+  background:transparent;border:0;padding:0;touch-action:none;display:grid;place-items:center;
+  cursor:nwse-resize;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.resize-handle[hidden]{display:none}
+.resize-handle .sq{width:17px;height:17px;border-radius:4px;background:var(--pillbg);
+  border:2.5px solid var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.28);display:grid;place-items:center;
+  transition:transform .12s,background .12s;pointer-events:none}
+.resize-handle .sq svg{width:11px;height:11px;stroke:var(--ink);fill:none;stroke-width:2.6;
+  stroke-linecap:round;stroke-linejoin:round}
+.resize-handle:hover .sq,.resize-handle:focus-visible .sq{transform:scale(1.22)}
+.resize-handle.dragging .sq{background:var(--ink);transform:scale(1.3)}
+.resize-handle.dragging .sq svg{stroke:var(--bg)}
+.resize-handle:focus-visible{box-shadow:0 0 0 3px var(--accent);border-radius:50%}
+.resize-readout{position:absolute;z-index:7;transform:translate(-50%,-160%);
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 12px;
+  font-size:12.5px;font-weight:800;white-space:nowrap;pointer-events:none;
+  font-family:ui-monospace,Menlo,monospace;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.resize-readout[hidden]{display:none}
+.resize-readout.thin{background:var(--warnbg);color:var(--warnink);
+  border:1.5px solid var(--warnline)}
+/* shrink / grow card in the Selected part drawer */
+.scale-card{background:var(--panel2);border-radius:12px;padding:12px 13px 11px;margin:4px 0 14px}
+.scale-card h3{margin:0 0 3px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.scale-card .sc-sub{margin:0 0 10px;color:var(--mut);font-size:12.5px;line-height:1.45}
+.scale-scopes{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.scale-scopes button{flex:1 1 auto;border:1px solid var(--line2);background:var(--panel);
+  border-radius:999px;padding:7px 10px;font-size:12.5px;font-weight:750;color:var(--mut);white-space:nowrap}
+.scale-scopes button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scale-row{display:grid;grid-template-columns:1fr 76px;align-items:center;gap:10px}
+.scale-row .num{display:flex;align-items:center;gap:2px}
+.scale-row input[type=number]{width:56px;border:1px solid var(--line);border-radius:7px;
+  padding:6px 4px;font-size:14px;font-weight:700;text-align:right;background:var(--panel);
+  color:var(--ink);outline:none}
+.scale-row input[type=number]:focus{border-color:var(--ink)}
+.scale-ends{display:flex;justify-content:space-between;color:var(--mut);
+  font-size:11px;font-weight:700;margin:-2px 2px 8px}
+.scale-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.scale-quick button{min-width:0;border:1px solid var(--line2);background:var(--panel);
+  border-radius:9px;padding:9px 2px;font-size:13px;font-weight:800;color:var(--ink)}
+.scale-quick button:active{transform:scale(.97)}
+.scale-quick button:disabled,.scale-scopes button:disabled{opacity:.4;cursor:default}
+.scale-now{margin:10px 0 0;font-size:13px;font-weight:750;line-height:1.45}
+.scale-now .mm{font-family:ui-monospace,Menlo,monospace;font-weight:700}
+.scale-thin{display:none;margin:8px 0 0;background:var(--warnbg);color:var(--warnink);
+  border:1px solid var(--warnline);border-radius:9px;padding:8px 10px;
+  font-size:12.5px;font-weight:650;line-height:1.45}
+.scale-thin.show{display:block}
+.scale-stretch{display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  margin-top:10px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;
+  background:var(--panel);font-size:12.5px;font-weight:700;color:var(--ink)}
+.scale-stretch .tog{flex:none;width:38px;height:22px;border-radius:999px;background:var(--line2);
+  position:relative;transition:background .15s}
+.scale-stretch .tog::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;
+  border-radius:50%;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.scale-stretch.on .tog{background:var(--ink)}
+.scale-stretch.on .tog::after{left:19px}
+.scale-stretch small{display:block;color:var(--mut);font-weight:600;font-size:11.5px;margin-top:1px}
 
 /* viewport */
 .viewport{position:relative;height:100%;min-height:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--scene)}
@@ -233,10 +318,6 @@ button.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .empty-hint div{background:var(--pillbg);border:1px dashed var(--line2);border-radius:12px;padding:18px 24px}
 .empty-hint b{display:block;font-size:16px;margin-bottom:4px}
 .empty-hint span{color:var(--mut);font-size:13px}
-.stack-hint{position:absolute;left:10px;bottom:48px;z-index:3;background:var(--pillbg);
-  border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--mut);
-  pointer-events:none}
-.stack-hint b{color:var(--ink)}
 /* grabbable lift bar beside the selected part */
 .lift-handle{position:absolute;z-index:5;display:flex;align-items:center;gap:8px;
   transform:translateY(-50%);touch-action:none;cursor:ns-resize;outline:none;
@@ -451,7 +532,6 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
   .starters button{min-width:0}
   .quick-row .btn{min-width:0}
   .tool{min-width:0}
-  .stack-hint{max-width:calc(100% - 20px)}
   .viewport{height:100%}
   #scene{height:100%;min-height:0}
   .name-hint{display:none}
@@ -461,7 +541,6 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
   .vp-bl{display:none}
   .vp-hide-sm{display:none}
   .pill{padding:6px 10px;font-size:12px}
-  .stack-hint{bottom:46px;font-size:11.5px}
   .tools{grid-template-columns:repeat(4,1fr)}
 }
 @media(max-height:500px) and (max-width:920px){
@@ -535,13 +614,14 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
   background:var(--panel2)}
 .part-row.hidden-part{opacity:.45}
 @media(max-width:920px){
-  .cad-bar{bottom:42px;gap:4px}
+  .cad-bar{bottom:42px;gap:4px;flex-wrap:nowrap}
+  .cad-bar button[data-cad="round-edge"],.cad-bar button[data-cad="cut-edge"],
+  .cad-bar button[data-cad="move-a-face"]{display:none}
   .cad-bar button{padding:6px 8px;font-size:11px}
   .cad-bar button small{display:none}
   .cad-bar .cad-next{display:none}
   .gizmo-handle{padding:5px 8px;font-size:10.5px}
   .orient-cube{width:48px;height:48px;top:48px}
-  .stack-hint{display:none}
 }
 </style>
 </head>
@@ -565,7 +645,8 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
       <div class="empty-hint" id="emptyHint"><div><b>Blank plate</b><span>Open a drawer — load a pre-built, add a part, or draw one.</span></div></div>
       <div class="vp-bar vp-tl">
         <span class="pill fit-ok" id="fitBadge">Fits your plate</span>
-        <button class="pill" id="vpCurve" hidden title="Curve the selected part's corners — or grab a corner dot and drag">Curve corners</button>
+        <button class="pill" id="vpCurve" hidden title="Curve the selected part's corners — or grab a purple corner dot and drag">Curve corners</button>
+        <button class="pill" id="vpStretch" hidden title="Corner-drag resize: locked proportions, or stretch one way">Resize: locked</button>
       </div>
       <div class="vp-bar vp-tr">
         <button class="pill" data-view="iso">Iso</button>
@@ -591,6 +672,11 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
       <button class="corner-handle" data-corner="2" hidden aria-label="Corner curve handle — drag in or out to curve this corner"><span class="dot"></span></button>
       <button class="corner-handle" data-corner="3" hidden aria-label="Corner curve handle — drag in or out to curve this corner"><span class="dot"></span></button>
       <div class="curve-readout" id="curveReadout" hidden></div>
+      <button class="resize-handle" data-resize="0" hidden aria-label="Resize handle — drag in or out to shrink or grow evenly, proportions locked. Arrow keys resize by 5 percent."><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></span></button>
+      <button class="resize-handle" data-resize="1" hidden aria-label="Resize handle — drag in or out to shrink or grow evenly, proportions locked. Arrow keys resize by 5 percent."><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></span></button>
+      <button class="resize-handle" data-resize="2" hidden aria-label="Resize handle — drag in or out to shrink or grow evenly, proportions locked. Arrow keys resize by 5 percent."><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></span></button>
+      <button class="resize-handle" data-resize="3" hidden aria-label="Resize handle — drag in or out to shrink or grow evenly, proportions locked. Arrow keys resize by 5 percent."><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></span></button>
+      <div class="resize-readout" id="resizeReadout" hidden></div>
       <div class="measure-pill" id="measurePill" hidden></div>
       <button class="orient-cube" id="orientCube" title="Orientation — tap to cycle Iso / Top / Front / Right" aria-label="Orientation cube — tap to cycle views"><canvas id="orientCanvas" width="116" height="116"></canvas></button>
       <button class="gizmo-handle gizmo-x" id="gizmoX" hidden title="Drag to move sideways">↔ Move</button>
@@ -599,7 +685,6 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
       <button class="gizmo-handle gizmo-push" id="gizmoPush" hidden title="Drag up/down to push-pull the top face">⇕ Push/pull</button>
       <div class="cad-bar" id="cadBar" aria-label="Suggested next tools"></div>
       <div class="guide-label" id="guideLabel"></div>
-      <div class="stack-hint"><b>Drag</b> to move / stack · <b>Pink lines</b> = lined up · <b>Right-click / double-tap</b> options</div>
       <div class="vp-bar vp-bl"><span class="pill mono" id="dimsChip">— × — × — mm</span></div>
       <div class="vp-bar vp-br">
         <button class="pill" id="undoBtn">Undo</button>
@@ -878,11 +963,11 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
       <section class="drawer" data-drawer="chess">
         <button class="drawer-head" aria-expanded="false">
           <span class="dh-ic"><svg viewBox="0 0 24 24"><path d="M8 21h8M9.5 21c0-3 1-4.5 1-7h3c0 2.5 1 4 1 7"/><circle cx="12" cy="9" r="3.2"/><path d="M12 2.8v3M10.4 4.2h3.2"/></svg></span>
-          <span class="dh-tx"><b>Chess designer</b><span>Design your own pieces, proper size</span></span>
+          <span class="dh-tx"><b>Chess designer</b><span>Drag the profile, spin a real piece</span></span>
           <span class="chev"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></span>
         </button>
         <div class="drawer-body">
-          <p class="sub">Pick a piece and shape it — the 3D preview updates live. King starts at 76 mm, real playable size. Preview replaces the plate; Undo brings your build back.</p>
+          <p class="sub">Each piece is one lathe-turned body — a side profile spun around its center, like Shapr3D revolve — plus its real top: battlements, knight head, mitre slash, crown points, cross. Drag the purple points on the profile and watch the 3D piece change. King starts at 76&nbsp;mm, proper playable size. Preview replaces the plate; Undo brings your build back.</p>
           <div class="draw-row" id="chessPieces" style="flex-wrap:wrap">
             <button class="btn" data-chess="pawn">Pawn</button>
             <button class="btn" data-chess="rook">Rook</button>
@@ -891,35 +976,44 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
             <button class="btn" data-chess="queen">Queen</button>
             <button class="btn on" data-chess="king">King</button>
           </div>
-          <div class="slider-row" style="grid-template-columns:86px 1fr 64px">
-            <label for="chessH">Height</label>
-            <input type="range" id="chessH" min="36" max="92" step="1" value="76">
-            <span class="num"><input type="number" id="chessHNum" min="36" max="92" value="76"><span class="unit">mm</span></span>
+          <div class="chess-profile-wrap">
+            <svg class="chess-profile" id="chessProfileSvg" viewBox="0 0 220 232"
+              role="img" aria-label="Draggable side profile of the chess piece"></svg>
           </div>
-          <div class="slider-row" style="grid-template-columns:86px 1fr 64px">
-            <label for="chessB">Base width</label>
-            <input type="range" id="chessB" min="24" max="46" step="1" value="38">
-            <span class="num"><input type="number" id="chessBNum" min="24" max="46" value="38"><span class="unit">mm</span></span>
+          <p class="chess-readout" id="chessReadout"></p>
+          <div class="btn-row">
+            <button class="btn btn-dark" id="chessShow" style="flex:1.3">Show on plate</button>
+            <button class="btn" id="chessResetProfile">Reset profile</button>
           </div>
-          <div class="draw-row" id="chessProfile">
-            <button class="btn on" data-profile="classic">Classic curves</button>
-            <button class="btn" data-profile="modern">Modern cone</button>
-            <button class="btn" data-profile="chunky">Chunky round</button>
+          <h2>Size — whole set scales together</h2>
+          <div class="chess-sliders" id="chessSizeSliders"></div>
+          <p class="note" id="chessSetHeights"></p>
+          <h2>Body profile</h2>
+          <div class="draw-row" id="chessCurve">
+            <button class="btn on" data-curve="classic">Classic curves</button>
+            <button class="btn" data-curve="modern">Modern straight</button>
+            <button class="btn" data-curve="chunky">Chunky bulge</button>
           </div>
-          <div class="draw-row" id="chessCollar">
-            <button class="btn on" data-collar="ring">Ring collar</button>
-            <button class="btn" data-collar="flat">Flat collar</button>
-            <button class="btn" data-collar="none">No collar</button>
-          </div>
-          <div class="draw-row" id="chessTop">
-            <button class="btn on" data-top="classic">Classic top</button>
-            <button class="btn" data-top="ball">Ball top</button>
-            <button class="btn" data-top="crown">Crown top</button>
-            <button class="btn" data-top="star">Star top</button>
-          </div>
-          <div class="draw-colors" id="chessColors"><span class="cl">Color</span></div>
+          <div class="chess-sliders" id="chessBodySliders"></div>
+          <h2 id="chessTopTitle">Top</h2>
+          <div class="chess-sliders" id="chessTopSliders"></div>
+          <h2>Underside — felt + weight</h2>
+          <div class="chess-sliders" id="chessUnderSliders"></div>
+          <p class="note">The wide shallow recess takes a felt pad. The narrower hollow above it is spun right into the body — it saves resin and leaves room to glue in coins or a washer for that heavy, planted feel. Set hollow depth to 0 for a solid piece. The dashed lines on the profile show both.</p>
+          <h2>Color</h2>
+          <div class="draw-colors" id="chessColors"><span class="cl">Body</span></div>
+          <div class="draw-colors" id="chessAccentColors"><span class="cl">Accent</span></div>
           <input id="chessEngrave" type="text" maxlength="10" placeholder="Engrave a name on the base (optional)"
             style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit">
+          <h2>Set style</h2>
+          <p class="note" style="margin-top:2px">A style is your whole design — profile, tops, hollow, colors. Apply one and every piece in the set wears it, at correct relative heights. Saved styles live in this tab; save the project to your Library (or export a backup) to keep the pieces themselves.</p>
+          <div class="chess-style-chips" id="chessStyleChips"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="chessStyleName" type="text" maxlength="24" placeholder="Name my style…"
+              style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit">
+            <button class="btn btn-dark" id="chessSaveStyle">Save style</button>
+          </div>
+          <h2>Print a set in batches</h2>
           <div class="btn-row">
             <button class="btn btn-dark" id="chessAdd" style="flex:1.4">Add this piece</button>
             <button class="btn" id="chessPawns">Load 4 pawns</button>
@@ -930,7 +1024,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
           <div class="btn-row">
             <button class="btn" id="chessBackB">Back rank: king bishop knight rook</button>
           </div>
-          <p class="note">A full side is 16 pieces — too many for one plate at proper size, so it loads in batches: 4 pawns twice, then the two back-rank halves. Print the batches once in each color. Bases are hollow; glue felt or a coin underneath for weight.</p>
+          <p class="note">A full side is 16 pieces — too many for one plate at proper size, so it loads in batches: 4 pawns twice, then the two back-rank halves, all in your current style. Print the batches once in each color. Every part stays editable on the plate.</p>
         </div>
       </section>
 
@@ -1138,7 +1232,7 @@ function redo(){
   restoreState(next.data);
 }
 function starter(kind){
-  snapshot();uid=1;
+  snapshot();uid=1;lastPrebuilt=null;
   if(kind==="blank"){state.parts=[];state.name="Untitled build";}
   if(kind==="keychain"){
     state.name="Stockton keychain";
@@ -1545,6 +1639,9 @@ var PART_DEFS=[
  ["tail-curve","Curved tail","Creatures",[34,10,30],{icon:"tail"}],
  ["feather-wing","Feather wing / flipper","Creatures",[20,8,44],{icon:"wing"}],
  ["smile","Smile","Creatures",[24,4,10],{icon:"smile"}],
+ ["knight-head","Knight head (sculpted)","Chess",[32,18,30],{icon:"chess",count:6,inner:3}],
+ ["rook-top","Rook battlements","Chess",[27,27,22],{icon:"chess",count:6,inner:7}],
+ ["crown-points","Queen crown points","Chess",[27,27,9],{icon:"crown",count:8}],
  ["revolve","Spin profile (revolve)","CAD tools",[44,44,56],{icon:"revolve"}],
  ["loft","Blend shapes (loft)","CAD tools",[48,48,44],{icon:"loft",count:2}],
  ["sweep","Tube along path (sweep)","CAD tools",[64,36,30],{icon:"sweep",count:2}],
@@ -2496,16 +2593,104 @@ function loftGeos(w,d,h,p){
   g.setIndex(idx);g.computeVertexNormals();
   return[g];
 }
+/* Revolve points are a side profile: [radius as a fraction of w/2,
+   height as a fraction of h, 0 at the bottom]. Spinning that profile
+   around the center axis makes one smooth lathe-turned body — the
+   Shapr3D revolve move, and how every chess piece body is built. */
 function revolveGeos(w,d,h,p){
   var prof=(p.points&&p.points.length>2)?p.points:
-    [[.30,-.5],[.46,-.42],[.5,-.1],[.38,.22],[.30,.38],[.34,.5]];
+    [[.6,0],[.92,.08],[1,.32],[.76,.62],[.6,.82],[.68,1]];
   var pts=[[0,-h/2]];
   prof.forEach(function(q){
-    pts.push([Math.max(q[0]*w,.4),q[1]*h]);
+    pts.push([Math.max(q[0],0)*w/2,(Math.max(0,Math.min(1,q[1]))-.5)*h]);
   });
   pts.push([0,h/2]);
-  var g=latheProfile(pts,52);g.scale(1,1,d/w);
+  var g=latheProfile(pts,48);g.scale(1,1,d/w);
   return[g];
+}
+/* ---- chess tops: sculpted, not stacked shapes ---- */
+/* Knight head silhouette, facing +X. Normalized -0.5..0.5 both axes.
+   Shared by the 3D geometry and the profile-editor drawing. */
+var KNIGHT_SIL=[
+  /* [x,y, ctrlX,ctrlY] quadratic segments, starting at bottom-back */
+  [-.28,-.50],[-.38,-.12,-.40,.08],[-.27,.30,-.34,.42],[-.12,.42,-.20,.48],
+  [.08,.40,-.02,.46],[.32,.17,.22,.34],[.50,.02,.46,.11],[.52,-.12,.53,-.05],
+  [.38,-.22,.47,-.20],[.12,-.26,.28,-.27],[-.02,-.37,.03,-.31],
+  [.16,-.50,.07,-.45],[-.28,-.50,-.06,-.52]];
+function knightHeadGeos(w,d,h,p){
+  var maneN=Math.max(0,Math.min(12,Math.round(p.count==null?6:p.count)));
+  var maneD=Math.max(0,Math.min(8,p.inner==null?3:p.inner));
+  var s=new THREE.Shape();
+  KNIGHT_SIL.forEach(function(q,i){
+    var x=q[0]*w*.94,y=q[1]*h*.94;
+    if(i===0)s.moveTo(x,y);
+    else if(q.length>2)s.quadraticCurveTo(q[2]*w*.94,q[3]*h*.94,x,y);
+    else s.lineTo(x,y);
+  });
+  s.closePath();
+  var bev=Math.min(d*.16,3.2,w*.07);
+  var head=new THREE.ExtrudeGeometry(s,{depth:Math.max(d-2*bev,2),
+    bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.85,
+    bevelSegments:3,curveSegments:14});
+  head.translate(0,0,-(d-2*bev)/2);
+  var geos=[smoothGeo(head)];
+  /* ears: two pointed cones at the poll, tilted back */
+  [-1,1].forEach(function(side){
+    geos.push(coneG(w*.06,h*.26,-w*.08,h*.50,side*d*.20,14,side*.16,.42,.62));
+    /* eye + nostril bumps, both sides */
+    geos.push(ell(w*.038,w*.045,d*.06,w*.13,h*.24,side*d*.47));
+    geos.push(ell(w*.045,w*.035,d*.055,w*.40,-h*.06,side*d*.40));
+    /* jaw muscle */
+    geos.push(ellR(w*.13,h*.15,d*.10,w*.02,-h*.14,side*d*.40,0,.3));
+  });
+  /* forelock tuft between the ears */
+  geos.push(coneG(w*.07,h*.16,w*.03,h*.44,0,14,0,-.5,.5));
+  /* mane: ridged plates down the back of the neck */
+  for(var i=0;i<maneN;i++){
+    var t=maneN===1?.5:i/(maneN-1);
+    /* back curve from poll (-.20,.38) sweeping to withers (-.36,-.22) */
+    var mx=(-.20-.20*Math.sin(t*Math.PI*.72))*w;
+    var my=(.38-.60*t)*h;
+    var len=(2.6+maneD*1.25)*(1.15-t*.35);
+    geos.push(coneG(Math.max(len*.52,1.1),len*2.1,mx-len*.35,my,0,12,0,
+      1.15-t*.55,.34));
+  }
+  return geos;
+}
+function rookTopGeos(w,d,h,p){
+  var n=Math.max(3,Math.min(10,Math.round(p.count||6)));
+  var notch=Math.max(2,Math.min(h*.8,p.inner||7));
+  var R=w/2,wall=Math.max(3.2,w*.15);
+  var cup=latheProfile([[0,-h/2],[R,-h/2],[R,h/2-notch],[R-wall,h/2-notch],
+    [R-wall,-h/2+Math.max(3,h*.16)],[0,-h/2+Math.max(3,h*.16)]],52);
+  cup.scale(1,1,d/w);
+  var geos=[cup];
+  var merlonW=2*Math.PI*(R-wall/2)/n*.56;
+  for(var i=0;i<n;i++){
+    var a=i/n*Math.PI*2;
+    var m=bx(wall+1.2,notch,merlonW,0,0,0,0,0,0);
+    m.rotateY(-a);
+    m.translate(Math.cos(a)*(R-wall/2),h/2-notch/2,Math.sin(a)*(R-wall/2)*(d/w));
+    geos.push(m);
+    /* rounded cap on each merlon */
+    geos.push(ell((wall+1.2)/2,1.4,merlonW/2,
+      Math.cos(a)*(R-wall/2),h/2,Math.sin(a)*(R-wall/2)*(d/w)));
+  }
+  return geos;
+}
+function crownPointsGeos(w,d,h,p){
+  var n=Math.max(4,Math.min(14,Math.round(p.count||8)));
+  var R=w/2-2.6,geos=[];
+  var ring=new THREE.TorusGeometry(R,2.5,12,44);
+  ring.rotateX(Math.PI/2);ring.translate(0,-h/2+2.2,0);ring.scale(1,1,d/w);
+  geos.push(ring);
+  var pr=Math.max(2.2,2*Math.PI*R/n*.34);
+  for(var i=0;i<n;i++){
+    var a=i/n*Math.PI*2,x=Math.cos(a)*R,z=Math.sin(a)*R*(d/w);
+    geos.push(coneG(pr,h,x,0,z,16,0,0,1));
+    geos.push(ell(pr*.58,pr*.58,pr*.58,x,h/2-pr*.25,z));
+  }
+  return geos;
 }
 function sweepGeos(w,d,h,p){
   var kind=Math.round(p.count||2),r=Math.max((p.inner||14)/2,1.6),pts;
@@ -3084,6 +3269,9 @@ function partGeometry(p){
         smPts.push([(st-.5)*w,h/2-Math.sin(st*Math.PI)*h,0]);
       }
       g=taperedTube(smPts,Math.max(d/2,.7),Math.max(d/2,.7),12);break;}
+    case "knight-head":g=mergeGeos(knightHeadGeos(w,d,h,p));break;
+    case "rook-top":g=mergeGeos(rookTopGeos(w,d,h,p));break;
+    case "crown-points":g=mergeGeos(crownPointsGeos(w,d,h,p));break;
     case "revolve":g=mergeGeos(revolveGeos(w,d,h,p));break;
     case "loft":g=mergeGeos(loftGeos(w,d,h,p));break;
     case "sweep":g=mergeGeos(sweepGeos(w,d,h,p));break;
@@ -3685,18 +3873,320 @@ function updateStats(){
     :dims.x.toFixed(0)+"×"+dims.z.toFixed(0)+"×"+dims.y.toFixed(0)+
       " mm · fits · tap to download";
 }
+/* ================= shrink / grow evenly (uniform scale) =================
+   One % scales EVERY side by the same amount — width, depth, height,
+   walls, corners, holes and the gaps between parts — so the shape
+   never deforms, it just gets smaller or bigger. Works on the
+   selected part, a selected group, the last pre-built you loaded,
+   or the whole project. The bottom stays where it was, so stacked
+   parts stay stacked. Corner-drag resize (square handles) uses the
+   same engine; Shift or the Stretch toggle lets it stretch instead. */
+var scaleScope="part",scaleScopeSig="",stretchResize=false,lastPrebuilt=null;
+var resizeDrag=null;
+function scaleSig(){
+  var g=(typeof multiSel!=="undefined")?multiSel:[];
+  return (state.sel||"")+"|"+g.join(",");
+}
+function validPrebuiltParts(){
+  if(!lastPrebuilt)return[];
+  var ids={};lastPrebuilt.ids.forEach(function(id){ids[id]=1;});
+  return state.parts.filter(function(p){return ids[p.id];});
+}
+function scaleScopeOptions(){
+  var opts=[],p=selPart();
+  var group=(typeof selectedGroup==="function")?selectedGroup():[];
+  if(p)opts.push({key:"part",label:"This part",parts:[p]});
+  if(group.length>1)opts.push({key:"group",
+    label:"Selected group ("+group.length+")",parts:group});
+  var pb=validPrebuiltParts();
+  if(pb.length>1&&pb.length<state.parts.length)
+    opts.push({key:"prebuilt",
+      label:"Pre-built: "+lastPrebuilt.name+" ("+pb.length+")",parts:pb});
+  else if(pb.length>1&&!p)
+    opts.push({key:"prebuilt",
+      label:"Pre-built: "+lastPrebuilt.name+" ("+pb.length+")",parts:pb});
+  if(state.parts.length>1||!p)
+    opts.push({key:"project",
+      label:"Whole project ("+state.parts.length+")",parts:state.parts.slice()});
+  return opts;
+}
+function currentScaleOption(){
+  var sig=scaleSig();
+  if(sig!==scaleScopeSig){
+    scaleScopeSig=sig;
+    var group=(typeof selectedGroup==="function")?selectedGroup():[];
+    scaleScope=group.length>1?"group":(selPart()?"part":"project");
+  }
+  var opts=scaleScopeOptions();
+  for(var i=0;i<opts.length;i++)
+    if(opts[i].key===scaleScope)return{opt:opts[i],opts:opts};
+  return{opt:opts[opts.length-1]||null,opts:opts};
+}
+function targetsBox(parts){
+  var box=null;
+  parts.forEach(function(p){
+    var b=partBoxes[p.id];if(!b)return;
+    if(!box)box=b.clone();else box.union(b);
+  });
+  return box;
+}
+function fmtMm(v){return String(Math.round(v*10)/10);}
+function boxSizeText(parts){
+  var box=targetsBox(parts);
+  if(!box||box.isEmpty())return"—";
+  return fmtMm(box.max.x-box.min.x)+" × "+fmtMm(box.max.z-box.min.z)+
+    " × "+fmtMm(box.max.y-box.min.y)+" mm";
+}
+var INNER_NOT_MM={"dragon-wing":1,loft:1,"sketch-shape":1};
+function scaleSpecFields(dst,src,fx,fy,fz){
+  var f=(fx+fy+fz)/3;
+  if(Array.isArray(src)){
+    dst[2]=src[2]*fx;dst[3]=src[3]*fz;dst[4]=src[4]*fy;
+    dst[5]=Math.max(.3,src[5]*fx);dst[6]=Math.max(.3,src[6]*fz);
+    dst[7]=Math.max(.3,src[7]*fy);
+    if(src[9]&&dst[9])["radius","inner","corner","chamfer"].forEach(function(k){
+      if(src[9][k]!=null)dst[9][k]=src[9][k]*f;});
+    return;
+  }
+  dst.w=Math.max(.3,(src.w||1)*fx);
+  dst.d=Math.max(.3,(src.d||1)*fz);
+  dst.h=Math.max(.3,(src.h||1)*fy);
+  if(src.radius!=null)dst.radius=src.radius*f;
+  if(src.corner!=null)dst.corner=src.corner*f;
+  if(src.chamfer!=null)dst.chamfer=src.chamfer*f;
+  if(src.inner!=null&&!INNER_NOT_MM[src.type])dst.inner=src.inner*f;
+  if(src._curveR!=null)dst._curveR=src._curveR*f;
+  if(src._curveThick!=null)dst._curveThick=src._curveThick*f;
+  if(src._a&&dst._a)scaleSpecFields(dst._a,src._a,fx,fy,fz);
+  if(src._b&&dst._b)scaleSpecFields(dst._b,src._b,fx,fy,fz);
+  /* drawn points / revolve profile points need no scaling: drawn
+     shapes scale through w/d, revolve points are fractions of w/h */
+}
+function captureScale(parts){
+  var box=targetsBox(parts),clones={},ids={};
+  parts.forEach(function(p){clones[p.id]=clonePartData(p);ids[p.id]=1;});
+  var cx=0,cz=0,y0=0;
+  if(box&&!box.isEmpty()){
+    cx=(box.min.x+box.max.x)/2;cz=(box.min.z+box.max.z)/2;y0=box.min.y;
+  }else if(parts.length){
+    parts.forEach(function(p){cx+=p.x;cz+=p.z;});
+    cx/=parts.length;cz/=parts.length;
+    y0=Math.min.apply(null,parts.map(function(p){return p.lift;}));
+  }
+  return{parts:parts.slice(),clones:clones,ids:ids,cx:cx,cz:cz,y0:y0};
+}
+function applyScale(cap,fx,fy,fz){
+  cap.parts.forEach(function(p){
+    var src=cap.clones[p.id];if(!src)return;
+    p.x=Math.round((cap.cx+(src.x-cap.cx)*fx)*100)/100;
+    p.z=Math.round((cap.cz+(src.z-cap.cz)*fz)*100)/100;
+    p.lift=Math.round((cap.y0+(src.lift-cap.y0)*fy)*100)/100;
+    scaleSpecFields(p,src,fx,fy,fz);
+    /* letters scaled without their host keep their exact new size;
+       letters scaled WITH their host refit to it in rebuild() */
+    if(isTextType(p)&&p.hostId&&!cap.ids[p.hostId])p.hostId=null;
+  });
+  rebuild();
+}
+/* thinnest printable feature of a part, for the too-thin warning */
+function thinWarnings(parts){
+  var out=[];
+  parts.forEach(function(p){
+    if(isNeg(p))return;
+    var cands=[];
+    if(typeof WALL_TYPES!=="undefined"&&WALL_TYPES[p.type])
+      cands.push([p.radius||0,"wall"]);
+    if(p.type==="band-ring")cands.push([p.radius||0,"band"]);
+    if(p.type==="spring")cands.push([p.radius||0,"wire"]);
+    if(isTextType(p))
+      cands.push([p.type==="hole-text"?p.h:p.d,"letter thickness"]);
+    var mn=Math.min(p.w,p.d,p.h);
+    if(mn<1.4)cands.push([mn,"thinnest side"]);
+    cands.forEach(function(c){
+      if(c[0]>0&&c[0]<1.0)out.push({name:p.name,what:c[1],mm:c[0]});
+    });
+    if(p.inner>0&&!INNER_NOT_MM[p.type]&&p.inner<1.6&&
+       /gear|pulley|wheel|hub|peg-socket|screw-post|nut|washer|socket/.test(p.type))
+      out.push({name:p.name,what:"hole",mm:p.inner,hole:true});
+  });
+  out.sort(function(a,b){return a.mm-b.mm;});
+  return out;
+}
+function thinWarningText(parts){
+  var w=thinWarnings(parts);
+  if(!w.length)return"";
+  var t=w[0];
+  var base="⚠ Getting too thin to print: "+t.name+" "+t.what+" ≈ "+
+    fmtMm(t.mm)+" mm";
+  if(t.hole)return base+" — a hole that small can close up in resin. "+
+    "Shrink less, or widen the hole after.";
+  if(t.mm<.6)return base+" — under ~0.6 mm it may not print at all, "+
+    "or snap coming off the supports. Shrink less to stay safe.";
+  return base+" — resin under ~1 mm is fragile and can tear. "+
+    "It will probably print, but handle it gently.";
+}
+function scaleLabelFor(opt){
+  if(!opt)return"build";
+  if(opt.key==="part")return opt.parts[0].name;
+  if(opt.key==="group")return opt.parts.length+" selected parts";
+  if(opt.key==="prebuilt")return lastPrebuilt.name;
+  return"whole project";
+}
+function applyScalePercent(opt,pct){
+  if(!opt)return;
+  var parts=opt.parts.filter(function(p){return!p.locked;});
+  var locked=opt.parts.length-parts.length;
+  if(!parts.length){toast("Locked — unlock it in Parts to shrink or grow it.");return;}
+  pct=Math.max(5,Math.min(400,pct));
+  var f=pct/100;
+  snapshot((pct<100?"Shrink ":"Grow ")+scaleLabelFor(opt)+" to "+
+    Math.round(pct)+"% (evenly)");
+  applyScale(captureScale(parts),f,f,f);
+  buildPartsList();buildEditor();
+  var thin=thinWarningText(parts);
+  toast(scaleLabelFor(opt)+" now "+Math.round(pct)+"% — "+
+    boxSizeText(parts)+", proportions locked."+
+    (locked?" "+locked+" locked part"+(locked>1?"s":"")+" stayed put.":"")+
+    (thin?" "+thin:""));
+}
+function updateStretchUI(){
+  var pill=$("vpStretch");
+  if(pill){
+    pill.hidden=!selPart();
+    pill.textContent=stretchResize?"Resize: stretch":"Resize: locked";
+    pill.classList.toggle("on",stretchResize);
+    pill.title=stretchResize
+      ?"Corner-drag stretches one way — tap to lock proportions again"
+      :"Corner-drag shrinks/grows evenly — tap to stretch instead (or hold Shift)";
+  }
+  var tog=$("scaleStretchToggle");
+  if(tog)tog.classList.toggle("on",stretchResize);
+}
+function openScaleEditor(scope){
+  if(scope){scaleScope=scope;scaleScopeSig=scaleSig();}
+  openDrawer("editor");
+  setTimeout(function(){
+    var el=$("scaleSlider");
+    if(el){el.scrollIntoView({block:"nearest"});
+      try{el.focus({preventScroll:true});}catch(e){el.focus();}}
+  },60);
+}
+/* the Shrink / grow card at the top of the Selected part drawer */
+function buildScaleCard(){
+  var cur=currentScaleOption(),opt=cur.opt;
+  var card=document.createElement("div");card.className="scale-card";
+  card.id="scaleCard";
+  var h=document.createElement("h3");
+  h.textContent="Shrink / grow — no deforming";
+  card.appendChild(h);
+  var sub=document.createElement("p");sub.className="sc-sub";
+  sub.textContent="One % scales every side the same, so the shape stays "+
+    "exactly itself — just smaller or bigger. The bottom stays put. "+
+    "Or drag a square corner handle in the 3D view.";
+  card.appendChild(sub);
+  if(!opt)return card;
+  if(cur.opts.length>1){
+    var scopes=document.createElement("div");scopes.className="scale-scopes";
+    cur.opts.forEach(function(o){
+      var b=document.createElement("button");b.textContent=o.label;
+      if(o.key===opt.key)b.className="sel";
+      b.setAttribute("aria-pressed",o.key===opt.key?"true":"false");
+      b.addEventListener("click",function(){
+        scaleScope=o.key;scaleScopeSig=scaleSig();buildEditor();});
+      scopes.appendChild(b);
+    });
+    card.appendChild(scopes);
+  }
+  var parts=opt.parts.filter(function(p){return!p.locked;});
+  var lockedN=opt.parts.length-parts.length;
+  var row=document.createElement("div");row.className="scale-row";
+  row.innerHTML='<input type="range" id="scaleSlider" min="20" max="200" step="1" value="100" '+
+    'aria-label="Shrink or grow evenly, percent of current size">'+
+    '<span class="num"><input type="number" id="scalePct" min="5" max="400" step="1" value="100" '+
+    'aria-label="Percent of current size"><span class="unit">%</span></span>';
+  card.appendChild(row);
+  var ends=document.createElement("div");ends.className="scale-ends";
+  ends.innerHTML="<span>← shrink 20%</span><span>100% = now</span><span>grow 200% →</span>";
+  card.appendChild(ends);
+  var quick=document.createElement("div");quick.className="scale-quick";
+  [50,75,90,110,125,150].forEach(function(pct){
+    var b=document.createElement("button");b.textContent=pct+"%";
+    b.disabled=!parts.length;
+    b.addEventListener("click",function(){applyScalePercent(opt,pct);});
+    quick.appendChild(b);
+  });
+  card.appendChild(quick);
+  var now=document.createElement("p");now.className="scale-now";now.id="scaleNow";
+  card.appendChild(now);
+  var thin=document.createElement("p");thin.className="scale-thin";thin.id="scaleThin";
+  card.appendChild(thin);
+  var tog=document.createElement("button");
+  tog.className="scale-stretch"+(stretchResize?" on":"");
+  tog.id="scaleStretchToggle";
+  tog.setAttribute("aria-pressed",stretchResize?"true":"false");
+  tog.innerHTML='<span class="tog" aria-hidden="true"></span><span>'+
+    "Corner drag stretches instead<small>Off = proportions locked (hold "+
+    "Shift while dragging to stretch once)</small></span>";
+  tog.addEventListener("click",function(){
+    stretchResize=!stretchResize;updateStretchUI();
+    tog.setAttribute("aria-pressed",stretchResize?"true":"false");
+    toast(stretchResize
+      ?"Stretch on — dragging a square corner now pulls one way and deforms the shape."
+      :"Proportions locked — dragging a square corner shrinks/grows evenly, no deforming.");
+  });
+  card.appendChild(tog);
+  var slider=row.querySelector("#scaleSlider"),pctIn=row.querySelector("#scalePct");
+  slider.disabled=!parts.length;pctIn.disabled=!parts.length;
+  function paintReadout(pct){
+    now.innerHTML=(pct===100?"Now: ":"At <b>"+Math.round(pct)+"%</b>: ")+
+      '<span class="mm">'+boxSizeText(parts.length?parts:opt.parts)+"</span>"+
+      (lockedN?" · "+lockedN+" locked part"+(lockedN>1?"s":"")+" won't move":"");
+    var tw=thinWarningText(parts);
+    thin.textContent=tw;thin.classList.toggle("show",!!tw);
+  }
+  paintReadout(100);
+  var cap=null,snapped=false,lastPct=100;
+  function grab(){
+    if(!cap&&parts.length){cap=captureScale(parts);snapped=false;}
+  }
+  slider.addEventListener("pointerdown",grab);
+  slider.addEventListener("focus",grab);
+  slider.addEventListener("input",function(){
+    grab();if(!cap)return;
+    if(!snapped){
+      snapped=true;
+      snapshot("Shrink/grow "+scaleLabelFor(opt)+" (evenly)");
+    }
+    lastPct=parseFloat(slider.value)||100;
+    pctIn.value=Math.round(lastPct);
+    var f=lastPct/100;
+    applyScale(cap,f,f,f);
+    paintReadout(lastPct);
+  });
+  slider.addEventListener("change",function(){
+    if(!cap)return;
+    cap=null;
+    buildPartsList();buildEditor();
+    if(lastPct!==100)
+      toast(scaleLabelFor(opt)+" now "+Math.round(lastPct)+"% — "+
+        boxSizeText(parts)+", proportions locked."+
+        (thinWarningText(parts)?" "+thinWarningText(parts):""));
+    lastPct=100;
+  });
+  pctIn.addEventListener("change",function(){
+    var v=parseFloat(pctIn.value);
+    if(isNaN(v)||v===100){pctIn.value=100;return;}
+    applyScalePercent(opt,v);
+  });
+  return card;
+}
+
 function shrinkToFit(){
   if(!solidMeshes.length)return;
   snapshot();
   var ratio=Math.min(PLATE.x/Math.max(dims.x,.1),PLATE.z/Math.max(dims.z,.1),
     PLATE.y/Math.max(dims.y,.1),1);
-  if(ratio<1){
-    state.parts.forEach(function(p){
-      p.x*=ratio;p.z*=ratio;p.lift*=ratio;p.w*=ratio;p.d*=ratio;p.h*=ratio;
-      p.radius*=ratio;p.corner=(p.corner||0)*ratio;if(p.inner)p.inner*=ratio;
-    });
-    rebuild();
-  }
+  if(ratio<1)applyScale(captureScale(state.parts),ratio,ratio,ratio);
   var dx=-(modelBox.min.x+modelBox.max.x)/2;
   var dz=-(modelBox.min.z+modelBox.max.z)/2;
   var dy=-modelBox.min.y;
@@ -3705,7 +4195,7 @@ function shrinkToFit(){
     rebuild();
   }
   buildEditor();
-  toast("Shrunk and centered — it fits your plate now.");
+  toast("Shrunk evenly to "+Math.round(ratio*100)+"% and centered — it fits your plate now, shape unchanged.");
 }
 $("fitBtn").addEventListener("click",shrinkToFit);
 $("sectionsBtn").addEventListener("click",function(){enterSections();});
@@ -5320,118 +5810,208 @@ function dragonFace(parts,head,style){
     "Post and top bar are hollow tubes, so it uses far less resin. Resin is light: suits lighter headphones, or glue the base to a heavier disc.";
 })();
 
-/* ---- Chess piece generator (designer + pre-built + batches) ---- */
+/* ---- Chess piece generator (designer + pre-built + batches) ----
+   Every piece is ONE revolved body: a Staunton side profile spun
+   around its center (see revolveGeos), so base, stem, collar and
+   head are a single smooth lathe-turned solid — never stacked
+   shapes. The top that can't be spun (knight head, battlements,
+   crown points, cross, mitre slash) is a sculpted part of its own.
+   A "style" object drives everything, so one design applies to the
+   whole set at correct relative heights. */
 var CHESS_DEFAULTS={
   pawn:{h:48,b:30},rook:{h:56,b:34},knight:{h:60,b:34},
   bishop:{h:66,b:34},queen:{h:72,b:36},king:{h:76,b:38}
 };
+var CHESS_HEAD_Y={pawn:.60,rook:.60,knight:.50,bishop:.57,queen:.60,king:.58};
+function chessStyleDefaults(){
+  return {scale:1,baseScale:1,baseH:10,stemW:50,stemY:30,collarW:74,
+    collarH:4.5,neckW:44,headW:72,headAdj:0,headY:0,curve:"classic",
+    feltDepth:1.6,feltW:68,hollowDepth:38,hollowW:68,
+    color:"#26221f",accent:"#d9a441",
+    tops:{pawn:{ball:52},rook:{merlons:6,notch:7},
+      knight:{angle:0,mane:6,maneDepth:3},
+      bishop:{slashDepth:4,slashAngle:35,finial:30},
+      queen:{points:8,pointH:8,ball:34},
+      king:{crossH:15,crossT:5.5}}};
+}
+function chessStyleWith(over){
+  var st=chessStyleDefaults();
+  if(over)for(var k in over){
+    if(k==="tops"&&over.tops){
+      for(var t in over.tops)for(var q in over.tops[t])
+        st.tops[t][q]=over.tops[t][q];
+    }else st[k]=over[k];
+  }
+  return st;
+}
+function chessDims(type,st){
+  var d=CHESS_DEFAULTS[type];
+  return {h:Math.round(d.h*st.scale*10)/10,
+          b:Math.round(d.b*st.baseScale*10)/10};
+}
+function clampN(v,a,b){return Math.max(a,Math.min(b,v));}
+/* The side profile: [radius fraction of base/2, height fraction].
+   This exact point list is spun into the 3D body AND drawn in the
+   profile editor, so what you drag is what you print. */
+function chessProfile(type,o){
+  var H=chessDims(type,o).h,B=chessDims(type,o).b;
+  var headBase=clampN(CHESS_HEAD_Y[type]+o.headAdj/100,.42,.68);
+  var baseY=clampN(o.baseH/76,.05,.22);
+  var collarHalf=o.collarH/76/2;
+  var collarY=headBase-.012-collarHalf;
+  var stemR=o.stemW/100,collarR=o.collarW/100,neckR=o.neckW/100;
+  var headR=o.headW/100;
+  var stemY=clampN(o.stemY/100,baseY+.05,collarY-.07);
+  var bulge=o.curve==="chunky"?.085:o.curve==="modern"?0:.035;
+  var shoulder=o.curve==="modern"?.87:o.curve==="chunky"?.89:.81;
+  var pts=[];
+  function pt(r,y){pts.push([Math.round(r*1000)/1000,Math.round(y*1000)/1000]);}
+  function qb(p0,pc,p1,n){
+    for(var i=1;i<=n;i++){
+      var t=i/n,u=1-t;
+      pt(u*u*p0[0]+2*u*t*pc[0]+t*t*p1[0],u*u*p0[1]+2*u*t*pc[1]+t*t*p1[1]);
+    }
+  }
+  /* underside, baked into the profile (no boolean cut needed):
+     felt recess wide+shallow, weight hollow narrow+deep, stepped */
+  var feltY=o.feltDepth>.05?o.feltDepth/H:0;
+  var hollowTop=o.hollowDepth>1?Math.min(o.hollowDepth/100,.62):0;
+  if(hollowTop>feltY){
+    var hollowR=o.stemW*o.hollowW/10000;
+    pt(.001,hollowTop);pt(hollowR*.92,hollowTop);
+    pt(hollowR,hollowTop-.012);pt(hollowR,Math.max(feltY,.004));
+    if(feltY>0){pt(o.feltW/100,Math.max(feltY,.004));pt(o.feltW/100,0);}
+    else pt(hollowR,0);
+  }else if(feltY>0){
+    pt(.001,feltY);pt(o.feltW/100,feltY);pt(o.feltW/100,0);
+  }
+  /* base: flat foot, domed shoulder, cove into the stem */
+  pt(.90,0);pt(.99,.006);pt(1,baseY*.40);
+  qb([1,baseY*.40],[1,baseY],[shoulder,baseY],6);
+  qb([shoulder,baseY],[shoulder-.05,baseY+.012],
+     [stemR+.11,baseY+.038],5);
+  /* stem: foot flare, concave waist, gentle rise to the collar */
+  qb([stemR+.11,baseY+.038],[stemR+.055,(baseY+stemY)/2],[stemR,stemY],6);
+  qb([stemR,stemY],[stemR+bulge,(stemY+collarY)/2],
+     [stemR+.035,collarY-collarHalf-.018],7);
+  /* collar: rounded ring, then a groove into the neck */
+  qb([stemR+.035,collarY-collarHalf-.018],[collarR,collarY-collarHalf*.9],
+     [collarR,collarY-collarHalf*.25],4);
+  qb([collarR,collarY-collarHalf*.25],[collarR+.012,collarY+collarHalf*.5],
+     [collarR*.96,collarY+collarHalf*.85],4);
+  qb([collarR*.96,collarY+collarHalf*.85],[collarR*.78,headBase],
+     [neckR+.045,headBase],5);
+  var top=o.tops[type]||{};
+  var headLift=o.headY/100;
+  if(type==="pawn"){
+    var ballDia=(top.ball+o.headW)/2/100*B,rb=ballDia/B,rbY=ballDia/2/H;
+    var cy=clampN(1-rbY+headLift,.62,1.02);
+    qb([neckR+.045,headBase],[neckR,headBase+.05],
+       [Math.max(neckR,rb*.42),cy-rbY*.86],5);
+    for(var i=1;i<=10;i++){
+      var a=(-72+i/10*162)*Math.PI/180;
+      pt(Math.max(rb*Math.cos(a),.001),cy+rbY*Math.sin(a));
+    }
+  }else if(type==="rook"){
+    var rookY=.615+headLift;
+    qb([neckR+.045,headBase],[headR*.92,headBase+.03],[headR,rookY-.02],5);
+    pt(headR,rookY);pt(headR*.88,rookY+.008);pt(.001,rookY+.008);
+  }else if(type==="knight"){
+    qb([neckR+.045,headBase],[neckR+.13,headBase+.02],
+       [neckR+.10,headBase+.045],4);
+    pt(neckR+.05,headBase+.052);pt(.001,headBase+.052);
+  }else if(type==="bishop"){
+    var mitreY=headBase+.15+headLift;
+    qb([neckR+.045,headBase],[headR,headBase+.035],[headR,mitreY],6);
+    qb([headR,mitreY],[headR*.94,mitreY+.13],[headR*.40,.895+headLift*.5],7);
+    if(top.finial>2)qb([headR*.40,.895+headLift*.5],[headR*.22,.93],[.05,.945],4);
+    else qb([headR*.40,.895+headLift*.5],[headR*.16,.95],[.001,1],5);
+  }else if(type==="queen"){
+    var rimY=clampN(1-top.pointH/76+headLift,.72,.95);
+    qb([neckR+.045,headBase],[neckR+.20,headBase+.05],
+       [headR*.93,rimY-.045],6);
+    qb([headR*.93,rimY-.045],[headR,rimY-.02],[headR,rimY],3);
+    var innerR=Math.max(headR-9/B,.2);
+    pt(innerR,rimY);pt(innerR,rimY-.075);pt(.001,rimY-.075);
+  }else{ /* king dome */
+    var domeY=headBase+.15+headLift;
+    qb([neckR+.045,headBase],[headR*1.02,headBase+.035],[headR,domeY],6);
+    qb([headR,domeY],[headR*.92,.85+headLift*.5],[.10,.868+headLift*.5],7);
+    pt(.001,.868+headLift*.5);
+  }
+  return {pts:pts,headBase:headBase,collarY:collarY,baseY:baseY,
+    stemY:stemY,h:H,b:B};
+}
 function chessParts(type,o,cx,cz){
-  var H=o.h,B=o.b,col=o.color,acc=o.accent||"#d9a441";
+  o=chessStyleWith(o);
+  var prof=chessProfile(type,o),H=prof.h,B=prof.b;
+  var col=o.color,acc=o.accent,top=o.tops[type];
   var name="Chess "+type+" ";
   var parts=[];
-  var baseH=Math.max(7,H*.13);
-  if(o.profile==="modern"){
-    parts.push(P("disc",name+"base",cx,cz,0,B,B,7,col,{corner:2.5}));
-    parts.push(P("cone",name+"body",cx,cz,5,B*.82,B*.82,H*.52,col));
-  }else if(o.profile==="chunky"){
-    parts.push(P("round-base",name+"base",cx,cz,0,B,B,baseH,col));
-    parts.push(P("capsule",name+"body",cx,cz,baseH-4,B*.85,B*.85,H*.5,col));
-  }else{
-    parts.push(P("round-base",name+"base",cx,cz,0,B,B,baseH,col));
-    parts.push(P("pedestal",name+"stem",cx,cz,baseH-2,B*.78,B*.78,H*.42,col));
-  }
-  var stemTop=o.profile==="modern"?5+H*.52:
-    o.profile==="chunky"?baseH-4+H*.5:baseH-2+H*.42;
-  if(o.collar==="ring")
-    parts.push(P("torus",name+"collar",cx,cz,stemTop-4,B*.66,B*.66,6,acc));
-  else if(o.collar==="flat")
-    parts.push(P("disc",name+"collar",cx,cz,stemTop-3,B*.72,B*.72,5,acc,
-      {corner:2}));
-  var headBase=stemTop-2,headH=Math.max(H-headBase,12);
-  var top=o.top||"classic";
-  function ballTop(r){
-    parts.push(sphAt(name+"ball top",cx,cz,headBase+r-2,r*2,r*2,r*2,col));
-  }
-  if(type==="pawn"){
-    if(top==="crown"){
-      parts.push(P("crown",name+"crown top",cx,cz,headBase,B*.7,8,headH,acc));
-      parts.push(P("crown",name+"crown top cross",cx,cz,headBase,B*.7,8,
-        headH,acc,{rotY:90}));
-    }else if(top==="star"){
-      parts.push(P("star",name+"star top",cx,cz,headBase,B*.75,7,headH,acc,
-        {count:5}));
-    }else ballTop(Math.min(B*.36,headH*.55));
-  }else if(type==="rook"){
-    parts.push(P("gear",name+"battlement top",cx,cz,headBase,B*.78,B*.78,
-      Math.max(headH,10),col,{count:4,inner:0}));
-    if(top==="ball")ballTop(B*.2);
+  parts.push(P("revolve",name+"body",cx,cz,0,B,B,H,col,{points:prof.pts}));
+  /* accent inlay ring seated on the collar */
+  parts.push(P("torus",name+"collar ring",cx,cz,prof.collarY*H-1.2,
+    o.collarW/100*B+1.6,o.collarW/100*B+1.6,2.4,acc));
+  var headDia=o.headW/100*B,headLift=o.headY/100*H;
+  if(type==="rook"){
+    var rookLift=H*.60+headLift;
+    parts.push(P("rook-top",name+"battlements",cx,cz,rookLift,
+      headDia,headDia,Math.max(H-rookLift,10),col,
+      {count:Math.round(top.merlons),inner:top.notch*(H/76)}));
   }else if(type==="knight"){
-    parts.push(P("box",name+"neck",cx-2,cz,headBase,B*.55,B*.52,headH,col,
-      {corner:5,tiltZ:-14}));
-    parts.push(P("box",name+"head",cx+5,cz,headBase+headH*.42,B*.72,B*.48,
-      headH*.55,col,{corner:5,tiltZ:24}));
-    parts.push(P("box",name+"snout",cx+B*.34,cz,headBase+headH*.3,B*.42,
-      B*.4,headH*.34,col,{corner:4}));
-    [-1,1].forEach(function(side,i){
-      parts.push(P("cone",name+"ear "+(i+1),cx-3,cz+side*B*.16,
-        headBase+headH*.82,7,7,13,col,{tiltX:side*14}));
-      parts.push(sphAt(name+"eye "+(i+1),cx+B*.22,cz+side*B*.25,
-        headBase+headH*.72,4.5,4.5,4.5,"#26221f"));
-    });
-    parts.push(P("wedge",name+"mane",cx-B*.3,cz,headBase+headH*.15,
-      B*.5,6,headH*.95,acc,{rotY:180}));
+    var kw=B*(.62+o.headW/100*.50),kh=H*.50;
+    var ang=top.angle*Math.PI/180;
+    parts.push(P("knight-head",name+"head",cx+B*.03+Math.sin(ang)*kh*.32,cz,
+      H*.48+headLift,kw,B*.47,kh,col,
+      {count:Math.round(top.mane),inner:top.maneDepth,tiltZ:top.angle}));
   }else if(type==="bishop"){
-    parts.push(P("capsule",name+"mitre",cx,cz,headBase,B*.58,B*.58,headH*.92,
-      col));
-    parts.push(P("hole-box",name+"mitre slash",cx,cz,headBase+headH*.38,
-      B*.7,5,headH*.5,"#dc2626",{tiltZ:32}));
-    if(top!=="none")ballTop(B*.17);
-  }else if(type==="queen"){
-    if(top==="ball"){
-      parts.push(P("cone",name+"crown cone",cx,cz,headBase,B*.72,B*.72,
-        headH*.8,col));
-      ballTop(B*.2);
-    }else{
-      parts.push(P("crown",name+"crown",cx,cz,headBase,B*.82,9,headH,col));
-      parts.push(P("crown",name+"crown cross",cx,cz,headBase,B*.82,9,headH,
-        col,{rotY:90}));
-      parts.push(sphAt(name+"crown jewel",cx,cz,headBase+headH-3,9,9,9,acc));
+    if(top.finial>2){
+      var fd=top.finial/100*B;
+      parts.push(sphAt(name+"finial ball",cx,cz,H-fd/2+1.2,fd,fd,fd,acc));
     }
-  }else{ /* king */
-    parts.push(P("dome",name+"dome",cx,cz,headBase,B*.72,B*.72,headH*.62,col));
-    if(top==="ball")ballTop(B*.22);
-    else if(top==="star")
-      parts.push(P("star",name+"star top",cx,cz,headBase+headH*.45,B*.6,7,
-        headH*.55,acc,{count:5}));
-    else
-      parts.push(P("plus",name+"cross",cx,cz,headBase+headH*.42,B*.44,7,
-        headH*.58,acc));
+    var slashW=7;
+    parts.push(P("hole-box",name+"mitre slash",cx,
+      cz+headDia/2-top.slashDepth+slashW/2-2.5,
+      H*(prof.headBase+.10)+headLift,headDia*1.18,slashW,H*.34,"#dc2626",
+      {tiltZ:top.slashAngle,corner:2}));
+  }else if(type==="queen"){
+    var rimY=clampN(1-top.pointH/76+o.headY/100,.72,.95)*H;
+    var pointH=top.pointH*(H/76);
+    parts.push(P("crown-points",name+"crown points",cx,cz,rimY-2,
+      headDia,headDia,pointH+2,acc,{count:Math.round(top.points)}));
+    if(top.ball>2){
+      var bd=top.ball/100*B;
+      parts.push(P("cylinder",name+"ball stem",cx,cz,rimY-H*.075,
+        Math.max(bd*.34,4),Math.max(bd*.34,4),H*.10,col,{corner:1.5}));
+      parts.push(sphAt(name+"crown ball",cx,cz,
+        Math.max(rimY+pointH*.35,H-bd/2-1),bd,bd,bd,acc));
+    }
+  }else if(type==="king"){
+    var crossH=top.crossH*(H/76);
+    parts.push(P("plus",name+"cross",cx,cz,H*.795+headLift,
+      headDia*.80,top.crossT,crossH,acc));
   }
-  /* hollow underside: less resin, room for felt or a coin weight */
-  parts.push(P("hole-round",name+"hollow base",cx,cz,-2,B*.6,B*.6,6,
-    "#dc2626"));
+  /* felt recess + weight hollow are part of the spun profile itself */
   if(o.engrave)
-    parts.push(P("hole-text",name+"engraving",cx,cz+B/2-7,baseH-3,30,6,2.2,
-      "#dc2626",{text:o.engrave.toUpperCase().slice(0,10)}));
+    parts.push(P("hole-text",name+"engraving",cx,cz+B*.34,
+      Math.max(prof.baseY*H*.30,1.5),Math.min(30,B*.82),6,2.2,
+      "#dc2626",{text:String(o.engrave).toUpperCase().slice(0,10)}));
   return parts;
 }
 (function(){
   var parts=[];
   parts=parts.concat(chessParts("king",
-    {h:76,b:38,profile:"classic",collar:"ring",top:"classic",
-     color:"#26221f",accent:"#d9a441"},-42,0));
+    {color:"#26221f",accent:"#d9a441"},-42,0));
   parts=parts.concat(chessParts("rook",
-    {h:56,b:34,profile:"classic",collar:"ring",top:"classic",
-     color:"#2a7f7f",accent:"#d9a441"},0,0));
+    {color:"#2a7f7f",accent:"#d9a441"},0,0));
   parts=parts.concat(chessParts("pawn",
-    {h:48,b:30,profile:"classic",collar:"ring",top:"classic",
-     color:"#f4efe6",accent:"#c4503c"},42,0));
+    {color:"#f4efe6",accent:"#c4503c"},42,0));
   addPrebuilt("Hot toys",{name:"Chess pieces — proper size",
-    desc:"King 76 mm, rook 56, pawn 48 — real playable size, hollow bases.",
+    desc:"King 76 mm, rook 56, pawn 48 — lathe-turned bodies, hollow bases, felt recess.",
     icon:"chess",color:"#292524",parts:parts,
-    kw:"chess pieces pawn rook king game proper size",
-    note:"Proper playable size now (king 76 mm tall), with hollow bases to save resin — glue felt or a coin underneath for weight and glide. "+
-      "Want your own design or a full set? Open the Chess designer drawer below: shape each piece, engrave the base, and load pawns and back ranks in plate-sized batches."});
+    kw:"chess pieces pawn rook knight bishop queen king game proper size staunton",
+    note:"Proper playable size (king 76 mm), each body spun from one side profile like a real Staunton piece, with a felt recess and a weight hollow underneath — glue in felt and a coin for that heavy feel. "+
+      "Want your own design or a full set? Open the Chess designer drawer: drag the profile points, shape every top, save it as a set style, and load pawns and back ranks in plate-sized batches."});
 })();
 
 
@@ -5804,6 +6384,7 @@ function loadPrebuilt(def,addToPlate){
     b.classList.remove("sel");});
   if(!addToPlate){
     state.parts=makePrebuiltParts(def,0,0);
+    lastPrebuilt={name:def.name,ids:state.parts.map(function(q){return q.id;})};
     state.name=def.name;$("designName").value=def.name;
     state.sel=state.parts[0].id;
     rebuild();buildPartsList();buildEditor();
@@ -5816,7 +6397,7 @@ function loadPrebuilt(def,addToPlate){
       flyTo(new THREE.Vector3(140,125,190),new THREE.Vector3(0,16,0));
     }
     showBuildNote(def);
-    toast(def.note?def.name+" loaded — read the note at the top, it explains how it goes together."
+    toast(def.note?def.name+" loaded — read the note at the top, it explains how it goes together. Shrink/grow in Selected part scales the whole build evenly."
       :def.name+" loaded — every piece is editable. Tap Selected part to tweak it.");
     return;
   }
@@ -5834,6 +6415,7 @@ function loadPrebuilt(def,addToPlate){
     if(!clash){chosen=spots[i];break;}
   }
   var made=makePrebuiltParts(def,chosen[0],chosen[1]);
+  lastPrebuilt={name:def.name,ids:made.map(function(q){return q.id;})};
   state.parts=state.parts.concat(made);
   state.sel=made[0].id;
   rebuild();buildPartsList();buildEditor();
@@ -6834,7 +7416,8 @@ var CTX_ICONS={
   ring:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
   view:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   clear:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
-  selectAll:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke-dasharray="4 3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>'
+  selectAll:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke-dasharray="4 3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  scale:'<path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/>'
 };
 var ctxMenu=$("ctxMenu"),ctxOpenedAt=0,ctxOpenedPos=null;
 function ctxHead(title,sub){
@@ -6908,6 +7491,11 @@ function openPartMenu(p,x,y){
   ctxItem(pasteLabel(false),"paste",
     {key:MOD+"V",disabled:!clipboard,action:function(){pastePart(null);}});
   ctxItem("Duplicate","dup",{key:MOD+"D",action:function(){duplicatePart(p);}});
+  ctxItem(inGroup?"Shrink / grow selected evenly…":"Shrink / grow evenly…","scale",
+    {action:function(){openScaleEditor(inGroup?"group":"part");}});
+  ctxItem("Shrink / grow whole project…","scale",
+    {disabled:state.parts.length<2,
+     action:function(){openScaleEditor("project");}});
   ctxSep();
   ctxItem("Rename","rename",{action:function(){renamePart(p);}});
   if(attached){
@@ -6995,6 +7583,9 @@ function openPlateMenu(point,x,y){
     {disabled:!state.parts.length,action:function(){copyAll();}});
   ctxItem("Select all","selectAll",{key:MOD+"A",
     disabled:!state.parts.length,action:function(){selectAll();}});
+  ctxItem("Shrink / grow whole project…","scale",
+    {disabled:!state.parts.length,
+     action:function(){openScaleEditor("project");}});
   ctxItem(pasteLabel(true),"paste",
     {key:MOD+"V",disabled:!clipboard,action:function(){pastePart(point);}});
   ctxSep();
@@ -7091,13 +7682,15 @@ var COUNT_LABELS={gear:"Teeth","gear-ring":"Teeth",rack:"Teeth",wheel:"Spokes",
   "winged-tail":"Back fins","snake-segment":"Scale rows",
   "dragon-wing":"Finger bones",fin:"Scallops",leg:"Leg style (2 front, 3 hind)",
   "animal-body":"Body style (2 land, 3 swimmer, 4 sitting, 5 fur, 6 feathers)",
+  "knight-head":"Mane ridges","rook-top":"Battlements","crown-points":"Crown points",
   sweep:"Path (1 straight, 2 arc, 3 S-curve, 4 wave)",
   "sketch-shape":"Shape (1 circle, 2 rect, 3 polygon, 4 star, 5 arc, 6 spline)"};
 var INNER_LABELS={gear:"Center hole",pulley:"Center hole",wheel:"Axle hole",
   hub:"Center hole",socket:"Cup width","peg-socket":"Socket hole",
   "screw-post":"Screw hole",nut:"Thread hole",washer:"Center hole",
   "axle-caps":"Shaft thickness","dragon-wing":"Rainbow band inset %",
-  loft:"Top size %",sweep:"Tube thickness","sketch-shape":"Polygon sides"};
+  loft:"Top size %",sweep:"Tube thickness","sketch-shape":"Polygon sides",
+  "knight-head":"Mane depth","rook-top":"Notch depth"};
 var WALL_TYPES={tube:1,elbow:1,cup:1,tray:1,bowl:1,funnel:1,bottle:1,vase:1,
   "curved-wall":1,tunnel:1,corner:1,"corner-wall":1};
 function buildEditor(){return preserveSideScroll(buildEditorInner);}
@@ -7109,16 +7702,24 @@ function buildEditorInner(){
   var groupN=(typeof multiSel!=="undefined")?selectedGroup().length:0;
   if(esub)esub.textContent=groupN>1
     ?groupN+" parts selected — editing "+(p?p.name:"")
-    :p?p.name+" — size, color, corners"
+    :p?p.name+" — shrink/grow, size, color"
     :"Tap a part to tweak it";
-  if(!p){$("editorSub").textContent="Nothing selected. Add a part or click one in 3D.";return;}
+  updateStretchUI();
+  if(!p){
+    $("editorSub").textContent=state.parts.length
+      ?"Nothing selected — you can still shrink or grow the whole project evenly below, or click a part in 3D."
+      :"Nothing selected. Add a part or click one in 3D.";
+    if(state.parts.length)wrap.appendChild(buildScaleCard());
+    return;
+  }
   var def=PART_MAP[p.type]||{label:p.type};
   var attached=isTextType(p)&&p.hostId&&p.fitMode!=="flat";
   var host=attached?state.parts.find(function(q){return q.id===p.hostId;}):null;
   $("editorSub").textContent=isNeg(p)
     ?"This part cuts — drag it through another part and the hole is real, in the preview and in the STL. Grab the lift bar beside it to raise or lower it."
     :"Drag it to move it, or onto another part to stack it. Grab the lift bar beside it in the 3D view to raise or lower it."+
-      (CORNER_TYPES[p.type]?" Grab a purple corner dot to curve its corners, or use Corners below.":"");
+      " Drag a square corner handle to shrink/grow it evenly."+
+      (CORNER_TYPES[p.type]?" Purple dots curve its corners.":"");
 
   if(isNeg(p)&&p.type!=="hole-text"){
     var note=document.createElement("div");note.className="hole-note";
@@ -7127,6 +7728,8 @@ function buildEditorInner(){
       "It never prints by itself.";
     wrap.appendChild(note);
   }
+
+  wrap.appendChild(buildScaleCard());
 
   var nameField=document.createElement("div");nameField.className="field";
   nameField.innerHTML='<label>Part name — click to rename</label>';
@@ -7204,7 +7807,7 @@ function buildEditorInner(){
   });
   shapeField.appendChild(sel);wrap.appendChild(shapeField);
 
-  groupLabel(wrap,"Size");
+  groupLabel(wrap,"Size — one side at a time (stretches)");
   var dia=function(label){return sliderRow(label,2,129,.5,
     function(){return p.w},function(v){p.w=v;p.d=v},"mm");};
   if(p.type==="band-ring"){
@@ -7914,7 +8517,7 @@ function cornerHandlePoints(p){
 }
 function positionCornerHandles(){
   var p=selPart();
-  var hide=!p||!CORNER_TYPES[p.type]||drag||liftDrag||
+  var hide=!p||!CORNER_TYPES[p.type]||drag||liftDrag||resizeDrag||
     (typeof sections!=="undefined"&&sections.active)||
     (isTextType(p)&&p.hostId&&p.fitMode!=="flat")||!partBoxes[p.id];
   if(hide){
@@ -8048,6 +8651,198 @@ function endCornerDrag(e){
 }
 window.addEventListener("pointerup",endCornerDrag);
 window.addEventListener("pointercancel",endCornerDrag);
+/* ================= square corner handles — shrink/grow evenly =================
+   Square handles sit just outside the selected part's (or group's)
+   top corners. Drag one in or out and everything scales by the same
+   % on all axes — proportions locked, never squished. Hold Shift, or
+   flip the Stretch toggle, and the same drag stretches the footprint
+   one way instead. Purple dots still curve corners. */
+var resizeHandles=Array.prototype.slice.call(
+  document.querySelectorAll(".resize-handle"));
+var resizeReadout=$("resizeReadout"),resizeReadoutTimer=null;
+var RESIZE_SIGNS=[[-1,-1],[1,-1],[1,1],[-1,1]];
+function resizeTargets(){
+  var group=selectedGroup();
+  if(group.length>1)return group.filter(function(q){return!q.locked;});
+  var p=selPart();
+  if(!p||p.locked||p.hidden)return[];
+  if(isTextType(p)&&p.hostId&&p.fitMode!=="flat")return[];
+  return[p];
+}
+function resizeCornerPoints(box){
+  return RESIZE_SIGNS.map(function(sg){
+    return new THREE.Vector3(sg[0]<0?box.min.x:box.max.x,box.max.y,
+      sg[1]<0?box.min.z:box.max.z);
+  });
+}
+function positionResizeHandles(){
+  var parts=resizeTargets();
+  var hide=!parts.length||drag||liftDrag||cornerDrag||
+    (typeof gizmoDrag!=="undefined"&&gizmoDrag)||
+    (typeof sections!=="undefined"&&sections.active);
+  var box=hide?null:targetsBox(parts);
+  var vp=canvas.parentElement,vw=vp.clientWidth,vh=vp.clientHeight;
+  if(hide||!box||box.isEmpty()||!vw||!vh){
+    resizeHandles.forEach(function(h){h.hidden=true;});
+    if(!resizeDrag&&!resizeReadoutTimer)resizeReadout.hidden=true;
+    return;
+  }
+  var center=new THREE.Vector3((box.min.x+box.max.x)/2,box.max.y,
+    (box.min.z+box.max.z)/2);
+  var cs=projectToView(center,vw,vh);
+  var screen=resizeCornerPoints(box).map(function(v){
+    return projectToView(v,vw,vh);});
+  var xs=screen.map(function(q){return q.x;}),ys=screen.map(function(q){return q.y;});
+  var spanX=Math.max.apply(null,xs)-Math.min.apply(null,xs);
+  var spanY=Math.max.apply(null,ys)-Math.min.apply(null,ys);
+  if(screen.some(function(q){return q.behind;})||(spanX<36&&spanY<36)){
+    resizeHandles.forEach(function(h){h.hidden=true;});
+    if(!resizeDrag)resizeReadout.hidden=true;
+    return;
+  }
+  resizeHandles.forEach(function(h,i){
+    /* sit just outside the corner so the purple curve dot stays grabbable */
+    var dx=screen[i].x-cs.x,dy=screen[i].y-cs.y,len=Math.hypot(dx,dy)||1;
+    var x=screen[i].x+dx/len*14,y=screen[i].y+dy/len*14;
+    h.hidden=false;h.style.left=x+"px";h.style.top=y+"px";
+    h.dataset.sx=Math.round(x);h.dataset.sy=Math.round(y);
+  });
+  if(resizeDrag){
+    var hh=resizeHandles[resizeDrag.index];
+    resizeReadout.style.left=(hh.dataset.sx||0)+"px";
+    resizeReadout.style.top=(hh.dataset.sy||0)+"px";
+  }
+}
+function showResizeReadout(text,thin){
+  resizeReadout.textContent=text;
+  resizeReadout.classList.toggle("thin",!!thin);
+  resizeReadout.hidden=false;
+}
+resizeHandles.forEach(function(handle,index){
+  handle.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    var parts=resizeTargets();if(!parts.length)return;
+    var box=targetsBox(parts);if(!box)return;
+    e.preventDefault();e.stopPropagation();
+    var vp=canvas.parentElement,vw=vp.clientWidth,vh=vp.clientHeight;
+    var rect=canvas.getBoundingClientRect();
+    var center=new THREE.Vector3((box.min.x+box.max.x)/2,box.max.y,
+      (box.min.z+box.max.z)/2);
+    var cs=projectToView(center,vw,vh);
+    var px=e.clientX-rect.left,py=e.clientY-rect.top;
+    /* screen-space basis: px per mm along world X and Z, for stretch */
+    var ax=projectToView(center.clone().add(new THREE.Vector3(10,0,0)),vw,vh);
+    var az=projectToView(center.clone().add(new THREE.Vector3(0,0,10)),vw,vh);
+    resizeDrag={id:e.pointerId,index:index,parts:parts,
+      cap:captureScale(parts),moved:false,lastSnap:null,lastPct:100,
+      startX:e.clientX,startY:e.clientY,
+      cx:cs.x,cy:cs.y,startDist:Math.max(Math.hypot(px-cs.x,py-cs.y),8),
+      halfX:Math.max((box.max.x-box.min.x)/2,1),
+      halfZ:Math.max((box.max.z-box.min.z)/2,1),
+      basisX:{x:(ax.x-cs.x)/10,y:(ax.y-cs.y)/10},
+      basisZ:{x:(az.x-cs.x)/10,y:(az.y-cs.y)/10},
+      label:parts.length>1?parts.length+" selected parts":parts[0].name};
+    handle.classList.add("dragging");
+    controls.enabled=false;
+    try{handle.setPointerCapture(e.pointerId);}catch(err){}
+    showResizeReadout("100% · "+boxSizeText(parts),false);
+    positionResizeHandles();
+  });
+  handle.addEventListener("keydown",function(e){
+    var step=null;
+    if(e.key==="ArrowUp"||e.key==="ArrowRight")step=e.shiftKey?1.01:1.05;
+    else if(e.key==="ArrowDown"||e.key==="ArrowLeft")step=e.shiftKey?.99:.95;
+    if(!step)return;
+    var parts=resizeTargets();if(!parts.length)return;
+    e.preventDefault();
+    snapshot((step<1?"Shrink ":"Grow ")+
+      (parts.length>1?parts.length+" selected parts":parts[0].name)+" (evenly)");
+    applyScale(captureScale(parts),step,step,step);
+    buildPartsList();buildEditor();
+    var thin=thinWarningText(parts);
+    positionResizeHandles();
+    var hh=resizeHandles[index];
+    resizeReadout.style.left=(hh.dataset.sx||0)+"px";
+    resizeReadout.style.top=(hh.dataset.sy||0)+"px";
+    showResizeReadout(Math.round(step*100)+"% · "+boxSizeText(parts)+
+      (thin?" · ⚠ too thin":""),!!thin);
+    clearTimeout(resizeReadoutTimer);
+    resizeReadoutTimer=setTimeout(function(){
+      resizeReadoutTimer=null;resizeReadout.hidden=true;},1400);
+  });
+  handle.addEventListener("contextmenu",function(e){e.preventDefault();});
+});
+window.addEventListener("pointermove",function(e){
+  if(!resizeDrag||e.pointerId!==resizeDrag.id)return;
+  var dx=e.clientX-resizeDrag.startX,dy=e.clientY-resizeDrag.startY;
+  if(!resizeDrag.moved){
+    if(Math.hypot(dx,dy)<3)return;
+    snapshot("Shrink/grow "+resizeDrag.label+" (evenly)");
+    resizeDrag.moved=true;
+  }
+  var stretch=stretchResize||e.shiftKey;
+  var thin="";
+  if(stretch){
+    /* solve screen delta = a·(world X) + b·(world Z), in mm */
+    var bx=resizeDrag.basisX,bz=resizeDrag.basisZ;
+    var det=bx.x*bz.y-bz.x*bx.y;
+    var a=0,b=0;
+    if(Math.abs(det)>.0001){
+      a=(dx*bz.y-dy*bz.x)/det;
+      b=(bx.x*dy-bx.y*dx)/det;
+    }
+    var sg=RESIZE_SIGNS[resizeDrag.index];
+    var fx=Math.max(.1,Math.min(4,
+      (resizeDrag.halfX+sg[0]*a)/resizeDrag.halfX));
+    var fz=Math.max(.1,Math.min(4,
+      (resizeDrag.halfZ+sg[1]*b)/resizeDrag.halfZ));
+    applyScale(resizeDrag.cap,fx,1,fz);
+    resizeDrag.lastPct=null;
+    thin=thinWarningText(resizeDrag.parts);
+    showResizeReadout("Stretch · "+boxSizeText(resizeDrag.parts)+
+      (thin?" · ⚠ too thin":""),!!thin);
+  }else{
+    var rect=canvas.getBoundingClientRect();
+    var dist=Math.hypot(e.clientX-rect.left-resizeDrag.cx,
+                        e.clientY-rect.top-resizeDrag.cy);
+    var f=Math.max(.1,Math.min(4,dist/resizeDrag.startDist));
+    var snaps=[.25,1/3,.5,2/3,.75,.9,1,1.1,1.25,1.5,2];
+    var snapped=null;
+    for(var i=0;i<snaps.length;i++)
+      if(Math.abs(f-snaps[i])<.02){snapped=snaps[i];break;}
+    if(snapped!=null){
+      f=snapped;
+      if(resizeDrag.lastSnap!==snapped&&navigator.vibrate){
+        try{navigator.vibrate(8);}catch(err){}
+      }
+    }
+    resizeDrag.lastSnap=snapped;
+    resizeDrag.lastPct=f*100;
+    applyScale(resizeDrag.cap,f,f,f);
+    thin=thinWarningText(resizeDrag.parts);
+    showResizeReadout(Math.round(f*100)+"% · "+
+      boxSizeText(resizeDrag.parts)+(thin?" · ⚠ too thin":""),!!thin);
+  }
+  positionResizeHandles();
+});
+function endResizeDrag(e){
+  if(!resizeDrag||e.pointerId!==resizeDrag.id)return;
+  var wasMoved=resizeDrag.moved,parts=resizeDrag.parts,
+      label=resizeDrag.label,pct=resizeDrag.lastPct;
+  resizeDrag=null;controls.enabled=true;
+  resizeHandles.forEach(function(h){h.classList.remove("dragging");});
+  resizeReadout.hidden=true;
+  if(wasMoved){
+    buildPartsList();buildEditor();
+    var thin=thinWarningText(parts);
+    toast(label+(pct!=null?" now "+Math.round(pct)+"% — ":" stretched to ")+
+      boxSizeText(parts)+
+      (pct!=null?", proportions locked.":".")+(thin?" "+thin:""));
+  }
+  positionResizeHandles();
+}
+window.addEventListener("pointerup",endResizeDrag);
+window.addEventListener("pointercancel",endResizeDrag);
 window.addEventListener("blur",function(){
   if(drag){
     if(drag.moveRaf)cancelAnimationFrame(drag.moveRaf);
@@ -8078,6 +8873,12 @@ $("stackBtn").addEventListener("click",function(){
   state.stack=!state.stack;this.classList.toggle("on",state.stack);
   toast(state.stack?"Stacking on — drag a part onto another and it sits on top."
                    :"Stacking off — parts keep their height while dragging.");
+});
+$("vpStretch").addEventListener("click",function(){
+  stretchResize=!stretchResize;updateStretchUI();
+  toast(stretchResize
+    ?"Stretch on — dragging a square corner pulls one way and deforms the shape."
+    :"Proportions locked — dragging a square corner shrinks/grows evenly, no deforming.");
 });
 $("holesBtn").addEventListener("click",function(){
   state.showHoles=!state.showHoles;this.classList.toggle("on",state.showHoles);
@@ -8211,6 +9012,7 @@ function loadProjectData(proj,label){
     toast("That backup doesn't look like a PrintForge build.");return false;
   }
   snapshot(label||("Load "+proj.name));
+  lastPrebuilt=null;
   state.parts=JSON.parse(JSON.stringify(proj.parts));
   state.name=proj.designName||proj.name||"Untitled build";
   state.sel=state.parts.some(function(p){return p.id===proj.sel;})
@@ -8698,91 +9500,460 @@ $("copySettingsBtn").addEventListener("click",function(){
 });
 
 
-/* ================= chess designer ================= */
-var chessState={type:"king",h:76,b:38,profile:"classic",collar:"ring",
-  top:"classic",color:"#26221f",engrave:""};
+/* ================= chess designer =================
+   Shapr3D-revolve style: drag the side-profile points, every slider
+   visibly reshapes the spun body or its top, and the whole design
+   saves as a set style applied to all six pieces. */
+var chessState={type:"king",style:chessStyleDefaults(),engrave:"",
+  styleName:"Classic Staunton"};
+var chessStyles=[
+  {name:"Classic Staunton",style:chessStyleDefaults()},
+  {name:"Modern cone",style:chessStyleWith({curve:"modern",baseH:7,
+    stemW:58,collarW:64,collarH:3,neckW:52,headW:66,color:"#2a7f7f",
+    accent:"#f4efe6",tops:{knight:{angle:-8,mane:4},
+    queen:{points:6,pointH:6},king:{crossH:12}}})},
+  {name:"Chunky club",style:chessStyleWith({curve:"chunky",scale:1.05,
+    baseScale:1.08,baseH:13,stemW:62,collarW:86,collarH:6,neckW:54,
+    headW:84,color:"#5b4b8a",accent:"#ecd27a",
+    tops:{pawn:{ball:72},rook:{merlons:4,notch:9},
+    knight:{mane:8,maneDepth:4.5},queen:{points:10,pointH:10,ball:42},
+    king:{crossH:18,crossT:7}}})}
+];
 function chessOpts(engrave){
-  var dark=chessState.color==="#26221f"||chessState.color==="#5b4b8a";
-  return {h:chessState.h,b:chessState.b,profile:chessState.profile,
-    collar:chessState.collar,top:chessState.top,color:chessState.color,
-    accent:dark?"#d9a441":"#26221f",engrave:engrave?chessState.engrave:""};
+  var o=JSON.parse(JSON.stringify(chessState.style));
+  o.engrave=engrave?chessState.engrave:"";
+  return o;
 }
 function specsToParts(specs){return makePrebuiltParts({parts:specs},0,0);}
-function chessPreview(){
+var chessPreviewQueued=false;
+function chessPreview(light){
   var allChess=state.parts.length&&state.parts.every(function(p){
     return p.name.indexOf("Chess ")===0;});
   if(!allChess)snapshot();
   state.parts=specsToParts(chessParts(chessState.type,chessOpts(true),0,0));
-  state.name="Chess "+chessState.type;
+  state.name="Chess "+chessState.type+" — "+chessState.styleName;
   $("designName").value=state.name;
   state.sel=state.parts[0].id;
-  rebuild();buildPartsList();buildEditor();
+  rebuild();
+  if(!light){buildPartsList();buildEditor();}
+  drawChessProfile();
+}
+function chessPreviewSoon(){
+  if(chessPreviewQueued)return;
+  chessPreviewQueued=true;
+  requestAnimationFrame(function(){
+    chessPreviewQueued=false;chessPreview(true);});
 }
 function chessBatch(types,label){
   snapshot();
   var specs=[];
+  /* 2x2 grid: four proper-size bases in a row would overflow the
+     129 mm plate and overlap each other */
+  var spots=[[-25,-20],[25,-20],[-25,20],[25,20]];
   types.forEach(function(t,i){
-    var d=CHESS_DEFAULTS[t];
-    var o=chessOpts(false);
-    o.h=Math.round(d.h*chessState.h/76);
-    o.b=Math.min(Math.round(d.b*chessState.b/38),40);
-    specs=specs.concat(chessParts(t,o,-49.5+i*33,0));
+    var s=spots[i%spots.length];
+    specs=specs.concat(chessParts(t,chessOpts(false),s[0],s[1]));
   });
   state.parts=specsToParts(specs);
-  state.name=label;
-  $("designName").value=label;
+  state.name=label+" — "+chessState.styleName;
+  $("designName").value=state.name;
   state.sel=state.parts[0].id;
   rebuild();buildPartsList();buildEditor();
-  toast(label+" loaded — "+types.length+
-    " pieces, every part editable. Print again in the other color for a full set.");
+  toast(label+" loaded in your "+chessState.styleName+" style — "+
+    types.length+" pieces, every part editable. Print again in the other color for a full set.");
+}
+/* ---- profile editor drawing (same points the lathe spins) ---- */
+var CHESS_SVG={cx:110,baseY:214,topY:16,rPx:80};
+function chessSvgXY(rFrac,yFrac){
+  return [CHESS_SVG.cx+rFrac*CHESS_SVG.rPx,
+    CHESS_SVG.baseY-yFrac*(CHESS_SVG.baseY-CHESS_SVG.topY)];
+}
+function chessHandles(){
+  var st=chessState.style,prof=chessProfile(chessState.type,st);
+  return [
+    {id:"base",label:"Base",r:1,y:prof.baseY*.55},
+    {id:"stem",label:"Stem",r:st.stemW/100,y:prof.stemY},
+    {id:"collar",label:"Collar",r:st.collarW/100,y:prof.collarY},
+    {id:"neck",label:"Neck",r:st.neckW/100+.045,y:prof.headBase},
+    {id:"head",label:"Head",
+     r:chessState.type==="pawn"?(st.tops.pawn.ball+st.headW)/200:st.headW/100,
+     y:clampN(prof.headBase+.17+st.headY/100,.5,.96)}
+  ];
+}
+function drawChessProfile(){
+  var svg=$("chessProfileSvg");if(!svg)return;
+  var st=chessState.style,type=chessState.type;
+  var prof=chessProfile(type,st),dims=chessDims(type,st);
+  var ns="http://www.w3.org/2000/svg";
+  svg.innerHTML="";
+  function el(tag,attrs){
+    var e=document.createElementNS(ns,tag);
+    for(var k in attrs)e.setAttribute(k,attrs[k]);
+    svg.appendChild(e);return e;
+  }
+  /* height gridlines every 25% */
+  [.25,.5,.75,1].forEach(function(f){
+    var y=chessSvgXY(0,f)[1];
+    el("line",{x1:14,x2:206,y1:y,y2:y,"class":"grid"});
+    var t=el("text",{x:16,y:y-3,"class":"hlab"});
+    t.textContent=Math.round(dims.h*f)+" mm";
+  });
+  el("line",{x1:CHESS_SVG.cx,x2:CHESS_SVG.cx,y1:8,y2:220,"class":"axis"});
+  /* silhouette: profile points, mirrored */
+  var right=prof.pts.map(function(q){return chessSvgXY(q[0],q[1]);});
+  var left=prof.pts.slice().reverse().map(function(q){
+    return chessSvgXY(-q[0],q[1]);});
+  var d="M"+right.concat(left).map(function(q){
+    return q[0].toFixed(1)+" "+q[1].toFixed(1);}).join(" L")+" Z";
+  el("path",{d:d,"class":"sil",fill:st.color,"fill-opacity":.88});
+  /* top features drawn over the silhouette */
+  var top=st.tops[type],headR=st.headW/100;
+  function featPath(pts,fill){
+    el("path",{d:"M"+pts.map(function(q){
+      var xy=chessSvgXY(q[0],q[1]);
+      return xy[0].toFixed(1)+" "+xy[1].toFixed(1);}).join(" L")+" Z",
+      "class":"feat",fill:fill||st.color});
+  }
+  if(type==="rook"){
+    var n=Math.round(top.merlons),notchY=top.notch/76;
+    for(var i=0;i<n;i++){
+      var x0=-headR+2*headR*(i+.18)/n,x1=-headR+2*headR*(i+.82)/n;
+      featPath([[x0,1-notchY],[x0,1],[x1,1],[x1,1-notchY]]);
+    }
+  }else if(type==="knight"){
+    var kw=(.62+st.headW/100*.50),kh=.50,cy=.48+kh/2+st.headY/100;
+    var ang=-top.angle*Math.PI/180;
+    var sil=KNIGHT_SIL.map(function(q){
+      var x=q[0]*kw*.94,y=q[1]*kh*.94;
+      return [x*Math.cos(ang)-y*Math.sin(ang)*1.6,
+        cy+x*Math.sin(ang)*.45+y];
+    });
+    featPath(sil);
+    for(var m=0;m<Math.round(top.mane);m++){
+      var t=top.mane===1?.5:m/(top.mane-1);
+      var mx=(-.20-.20*Math.sin(t*Math.PI*.72))*kw;
+      var my=cy+(.38-.60*t)*kh;
+      featPath([[mx,my+.03],[mx-(.05+top.maneDepth*.022),my-.015],
+        [mx,my-.045]],st.accent);
+    }
+  }else if(type==="bishop"){
+    var sy=prof.headBase+.27+st.headY/100;
+    var a=top.slashAngle*Math.PI/180,len=headR*1.05;
+    var p1=chessSvgXY(-Math.cos(a)*len,sy-Math.sin(a)*len*dims.b/dims.h);
+    var p2=chessSvgXY(Math.cos(a)*len,sy+Math.sin(a)*len*dims.b/dims.h);
+    el("line",{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],stroke:st.accent,
+      "stroke-width":2+top.slashDepth*.7,"stroke-linecap":"round"});
+    if(top.finial>2){
+      var fc=chessSvgXY(0,1-top.finial/100*dims.b/2/dims.h+.016);
+      el("circle",{cx:fc[0],cy:fc[1],
+        r:top.finial/100*CHESS_SVG.rPx,
+        "class":"feat",fill:st.accent});
+    }
+  }else if(type==="queen"){
+    var rimY=clampN(1-top.pointH/76+st.headY/100,.72,.95);
+    var nq=Math.round(top.points);
+    for(var qi=0;qi<nq;qi++){
+      var qx=-headR+2*headR*(qi+.5)/nq,qw=headR/nq*.72;
+      featPath([[qx-qw,rimY],[qx,1],[qx+qw,rimY]],st.accent);
+    }
+    if(top.ball>2){
+      var bc=chessSvgXY(0,Math.max(rimY+top.pointH/76*.35,
+        1-top.ball/100*dims.b/2/dims.h-.014));
+      el("circle",{cx:bc[0],cy:bc[1],
+        r:top.ball/100*CHESS_SVG.rPx,"class":"feat",fill:st.accent});
+    }
+  }else if(type==="king"){
+    var crossTop=.795+st.headY/100+top.crossH/76;
+    var cw=headR*.80,barY=.795+st.headY/100+top.crossH/76*.68;
+    var tw=top.crossT/dims.b;
+    featPath([[-tw,.795+st.headY/100],[-tw,barY-.028],[-cw,barY-.028],
+      [-cw,barY+.028],[-tw,barY+.028],[-tw,crossTop],[tw,crossTop],
+      [tw,barY+.028],[cw,barY+.028],[cw,barY-.028],[tw,barY-.028],
+      [tw,.795+st.headY/100]],st.accent);
+  }
+  /* felt + hollow, dashed, inside the base */
+  if(st.feltDepth>.05){
+    var f1=chessSvgXY(-st.feltW/100,0),f2=chessSvgXY(st.feltW/100,
+      st.feltDepth/dims.h);
+    el("rect",{x:f1[0],y:f2[1],width:f2[0]-f1[0],height:f1[1]-f2[1],
+      fill:"none",stroke:st.accent,"stroke-width":1.4,
+      "stroke-dasharray":"3 3"});
+  }
+  if(st.hollowDepth>1){
+    var hd=st.stemW*st.hollowW/10000;
+    var h1=chessSvgXY(-hd,0),h2=chessSvgXY(hd,
+      Math.min(st.hollowDepth/100,.62));
+    el("rect",{x:h1[0],y:h2[1],width:h2[0]-h1[0],height:h1[1]-h2[1],
+      fill:"none",stroke:st.accent,"stroke-width":1.4,
+      "stroke-dasharray":"3 3",opacity:.75});
+  }
+  /* draggable handles + labels */
+  chessHandles().forEach(function(hd2){
+    var xy=chessSvgXY(hd2.r,hd2.y);
+    var c=el("circle",{cx:xy[0],cy:xy[1],r:10,"class":"handle",
+      "data-handle":hd2.id,tabindex:"0",role:"slider",
+      "aria-label":"Drag to shape the "+hd2.label.toLowerCase()});
+    var t=el("text",{x:Math.min(xy[0]+14,178),y:xy[1]+3,"class":"hlab"});
+    t.textContent=hd2.label;
+    c.addEventListener("pointerdown",function(ev){
+      ev.preventDefault();
+      c.setPointerCapture(ev.pointerId);
+      var startB=chessDims(chessState.type,chessState.style).b;
+      function move(e2){
+        var rect=svg.getBoundingClientRect();
+        var px=(e2.clientX-rect.left)/rect.width*220;
+        var py=(e2.clientY-rect.top)/rect.height*232;
+        var rFrac=clampN((px-CHESS_SVG.cx)/CHESS_SVG.rPx,.12,1.25);
+        var yFrac=clampN((CHESS_SVG.baseY-py)/
+          (CHESS_SVG.baseY-CHESS_SVG.topY),0,1.05);
+        var s=chessState.style,pr=chessProfile(chessState.type,s);
+        if(hd2.id==="base"){
+          s.baseScale=clampN(startB*rFrac/
+            CHESS_DEFAULTS[chessState.type].b,.72,1.3);
+          s.baseH=clampN((yFrac/.55)*76,5,16);
+        }else if(hd2.id==="stem"){
+          s.stemW=clampN(rFrac*100,34,72);
+          s.stemY=clampN(yFrac*100,18,44);
+        }else if(hd2.id==="collar"){
+          s.collarW=clampN(rFrac*100,50,95);
+          s.collarH=clampN((pr.headBase-.012-yFrac)*152,2,9);
+        }else if(hd2.id==="neck"){
+          s.neckW=clampN(rFrac*100-4.5,30,66);
+          s.headAdj=clampN((yFrac-CHESS_HEAD_Y[chessState.type])*100,-6,6);
+        }else if(hd2.id==="head"){
+          s.headW=clampN(rFrac*100,48,96);
+          s.headY=clampN((yFrac-pr.headBase-.17)*100,-8,8);
+        }
+        chessState.styleName="My style";
+        syncChessSliders();chessPreviewSoon();
+      }
+      function up(){
+        c.removeEventListener("pointermove",move);
+        c.removeEventListener("pointerup",up);
+        c.removeEventListener("pointercancel",up);
+        buildPartsList();buildEditor();
+      }
+      c.addEventListener("pointermove",move);
+      c.addEventListener("pointerup",up);
+      c.addEventListener("pointercancel",up);
+    });
+  });
+  /* readouts */
+  var cap=type.charAt(0).toUpperCase()+type.slice(1);
+  $("chessReadout").innerHTML=cap+" — <b>"+dims.h+" mm</b> tall · "+
+    dims.b+" mm base <span>· drag Base / Stem / Collar / Neck / Head, "+
+    "sideways for width, up-down for height</span>";
+  $("chessSetHeights").textContent="Set heights at this scale: "+
+    ["pawn","rook","knight","bishop","queen","king"].map(function(t){
+      return t+" "+chessDims(t,st).h;}).join(" · ")+" mm. "+
+    "Height and base sliders scale every piece together, so the set always matches.";
+}
+/* ---- sliders ---- */
+function chessSliderRow(def){
+  var row=document.createElement("div");row.className="slider-row";
+  row.innerHTML="<label></label>"+
+    '<input type="range" min="'+def[2]+'" max="'+def[3]+'" step="'+def[4]+'"> '+
+    '<span class="num"><input type="number" min="'+def[2]+'" max="'+def[3]+
+    '" step="'+def[4]+'"><span class="unit">'+(def[5]||"")+"</span></span>";
+  row.querySelector("label").textContent=def[1];
+  var range=row.querySelector('input[type=range]'),
+      num=row.querySelector('input[type=number]');
+  range.dataset.chessParam=def[0];num.dataset.chessParam=def[0];
+  range.setAttribute("aria-label",def[1]);
+  num.setAttribute("aria-label",def[1]+" value");
+  function paint(){
+    var v=def[6]();
+    range.value=v;num.value=Math.round(v*10)/10;
+  }
+  paint();row._paint=paint;
+  range.addEventListener("input",function(){
+    def[7](parseFloat(range.value));
+    num.value=range.value;
+    chessState.styleName="My style";
+    chessPreviewSoon();
+  });
+  range.addEventListener("change",function(){
+    buildPartsList();buildEditor();});
+  num.addEventListener("change",function(){
+    var v=parseFloat(num.value);
+    if(isNaN(v))v=def[6]();
+    def[7](clampN(v,def[2],def[3]));paint();
+    chessState.styleName="My style";
+    chessPreview();
+  });
+  return row;
+}
+function syncChessSliders(){
+  document.querySelectorAll("#chessSizeSliders .slider-row,"+
+    "#chessBodySliders .slider-row,#chessTopSliders .slider-row,"+
+    "#chessUnderSliders .slider-row").forEach(function(r){
+      if(r._paint)r._paint();});
+}
+var CHESS_TOP_SLIDERS={
+  pawn:[["ball","Ball size",40,88,1,"%"]],
+  rook:[["merlons","Battlements",4,8,1,""],
+        ["notch","Notch depth",3,13,.5,"mm"]],
+  knight:[["angle","Head angle",-28,28,1,"°"],
+          ["mane","Mane ridges",0,10,1,""],
+          ["maneDepth","Mane depth",0,6,.5,"mm"]],
+  bishop:[["slashDepth","Slash depth",1,8,.5,"mm"],
+          ["slashAngle","Slash angle",15,60,1,"°"],
+          ["finial","Finial ball",0,55,1,"%"]],
+  queen:[["points","Crown points",5,12,1,""],
+         ["pointH","Point height",4,15,.5,"mm"],
+         ["ball","Center ball",0,60,1,"%"]],
+  king:[["crossH","Cross height",8,26,.5,"mm"],
+        ["crossT","Cross thickness",3,10,.5,"mm"]]
+};
+var CHESS_TOP_TITLES={pawn:"Top — pawn ball",rook:"Top — rook battlements",
+  knight:"Top — knight head",bishop:"Top — bishop mitre",
+  queen:"Top — queen crown",king:"Top — king cross"};
+function buildChessControls(){
+  var st=chessState.style,type=chessState.type;
+  var d=CHESS_DEFAULTS[type];
+  function fill(id,defs){
+    var wrap=$(id);wrap.innerHTML="";
+    defs.forEach(function(def){wrap.appendChild(chessSliderRow(def));});
+  }
+  fill("chessSizeSliders",[
+    ["h","Height",Math.round(d.h*.72),Math.round(d.h*1.25),1,"mm",
+      function(){return chessDims(type,st).h;},
+      function(v){st.scale=v/d.h;}],
+    ["b","Base width",Math.round(d.b*.72),Math.round(d.b*1.3),1,"mm",
+      function(){return chessDims(type,st).b;},
+      function(v){st.baseScale=v/d.b;}]
+  ]);
+  fill("chessBodySliders",[
+    ["baseH","Base height",5,16,.5,"mm",
+      function(){return st.baseH;},function(v){st.baseH=v;}],
+    ["stemW","Stem width",34,72,1,"%",
+      function(){return st.stemW;},function(v){st.stemW=v;}],
+    ["stemY","Stem waist height",18,44,1,"%",
+      function(){return st.stemY;},function(v){st.stemY=v;}],
+    ["collarW","Collar width",50,95,1,"%",
+      function(){return st.collarW;},function(v){st.collarW=v;}],
+    ["collarH","Collar thickness",2,9,.5,"mm",
+      function(){return st.collarH;},function(v){st.collarH=v;}],
+    ["neckW","Neck width",30,66,1,"%",
+      function(){return st.neckW;},function(v){st.neckW=v;}],
+    ["headW","Head width",48,96,1,"%",
+      function(){return st.headW;},function(v){st.headW=v;}],
+    ["headY","Head position",-8,8,1,"%",
+      function(){return st.headY;},function(v){st.headY=v;}]
+  ]);
+  $("chessTopTitle").textContent=CHESS_TOP_TITLES[type];
+  fill("chessTopSliders",CHESS_TOP_SLIDERS[type].map(function(t){
+    return [t[0],t[1],t[2],t[3],t[4],t[5],
+      function(){return st.tops[type][t[0]];},
+      function(v){st.tops[type][t[0]]=v;}];
+  }));
+  fill("chessUnderSliders",[
+    ["feltDepth","Felt recess depth",0,4,.2,"mm",
+      function(){return st.feltDepth;},function(v){st.feltDepth=v;}],
+    ["feltW","Felt width",40,86,1,"%",
+      function(){return st.feltW;},function(v){st.feltW=v;}],
+    ["hollowDepth","Weight hollow depth",0,62,1,"%",
+      function(){return st.hollowDepth;},function(v){st.hollowDepth=v;}],
+    ["hollowW","Hollow width (% of stem)",30,82,1,"%",
+      function(){return st.hollowW;},function(v){st.hollowW=v;}]
+  ]);
+  document.querySelectorAll("#chessCurve button").forEach(function(b){
+    b.classList.toggle("on",b.dataset.curve===st.curve);});
+  document.querySelectorAll("#chessPieces button").forEach(function(b){
+    b.classList.toggle("on",b.dataset.chess===type);});
+  drawChessProfile();
+}
+function buildChessStyleChips(){
+  var wrap=$("chessStyleChips");wrap.innerHTML="";
+  chessStyles.forEach(function(entry,i){
+    var chip=document.createElement("span");
+    chip.className="chess-chip"+(entry.name===chessState.styleName?" on":"");
+    var label=document.createElement("button");
+    label.style.cssText="border:none;background:transparent;color:inherit;"+
+      "font:inherit;padding:0;cursor:pointer";
+    label.textContent=entry.name;
+    label.addEventListener("click",function(){
+      chessState.style=JSON.parse(JSON.stringify(entry.style));
+      chessState.styleName=entry.name;
+      buildChessControls();buildChessStyleChips();paintChessSwatches();
+      chessPreview();
+      toast(entry.name+" style applied — every piece in the set wears it now.");
+    });
+    chip.appendChild(label);
+    if(i>=3){
+      var x=document.createElement("button");
+      x.className="x";x.textContent="×";
+      x.setAttribute("aria-label","Delete style "+entry.name);
+      x.addEventListener("click",function(){
+        chessStyles.splice(i,1);buildChessStyleChips();
+        toast(entry.name+" style deleted.");
+      });
+      chip.appendChild(x);
+    }
+    wrap.appendChild(chip);
+  });
+}
+function paintChessSwatches(){
+  [["chessColors","color"],["chessAccentColors","accent"]].forEach(function(pair){
+    var row=$(pair[0]);
+    row.querySelectorAll(".swatch").forEach(function(b){
+      b.classList.toggle("on",b.dataset.col===chessState.style[pair[1]]);
+      b.classList.toggle("sel",b.dataset.col===chessState.style[pair[1]]);
+    });
+  });
 }
 (function wireChess(){
-  function group(id,attr,key,after){
-    var el=$(id);if(!el)return;
-    el.querySelectorAll("button").forEach(function(btn){
-      btn.addEventListener("click",function(){
-        el.querySelectorAll("button").forEach(function(b){
-          b.classList.toggle("on",b===btn);});
-        chessState[key]=btn.dataset[attr];
-        if(after)after();
-        chessPreview();
+  $("chessPieces").querySelectorAll("button").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      chessState.type=btn.dataset.chess;
+      buildChessControls();chessPreview();
+    });
+  });
+  $("chessCurve").querySelectorAll("button").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      chessState.style.curve=btn.dataset.curve;
+      chessState.styleName="My style";
+      buildChessControls();chessPreview();
+    });
+  });
+  [["chessColors","color"],["chessAccentColors","accent"]].forEach(function(pair){
+    var row=$(pair[0]);
+    SWATCHES.forEach(function(col){
+      var b=document.createElement("button");
+      b.className="swatch";b.style.background=col;b.dataset.col=col;
+      b.setAttribute("aria-label","Chess "+pair[1]+" "+col);
+      b.addEventListener("click",function(){
+        chessState.style[pair[1]]=col;
+        chessState.styleName="My style";
+        paintChessSwatches();chessPreview();
       });
+      row.appendChild(b);
     });
-  }
-  group("chessPieces","chess","type",function(){
-    var d=CHESS_DEFAULTS[chessState.type];
-    chessState.h=d.h;chessState.b=d.b;
-    $("chessH").value=d.h;$("chessHNum").value=d.h;
-    $("chessB").value=d.b;$("chessBNum").value=d.b;
-  });
-  group("chessProfile","profile","profile");
-  group("chessCollar","collar","collar");
-  group("chessTop","top","top");
-  [["chessH","chessHNum","h"],["chessB","chessBNum","b"]].forEach(function(t){
-    var range=$(t[0]),num=$(t[1]);
-    range.addEventListener("input",function(){
-      chessState[t[2]]=+range.value;num.value=range.value;chessPreview();});
-    num.addEventListener("change",function(){
-      chessState[t[2]]=Math.max(+num.min,Math.min(+num.max,+num.value||0));
-      range.value=chessState[t[2]];num.value=chessState[t[2]];chessPreview();});
-  });
-  var colors=$("chessColors");
-  SWATCHES.forEach(function(col){
-    var b=document.createElement("button");
-    b.className="swatch"+(col===chessState.color?" on":"");
-    b.style.background=col;b.setAttribute("aria-label","Chess color "+col);
-    b.addEventListener("click",function(){
-      chessState.color=col;
-      colors.querySelectorAll(".swatch").forEach(function(x){
-        x.classList.toggle("on",x===b);});
-      chessPreview();
-    });
-    colors.appendChild(b);
   });
   var eng=$("chessEngrave"),engTimer=null;
   eng.addEventListener("input",function(){
     chessState.engrave=eng.value.trim();
     clearTimeout(engTimer);engTimer=setTimeout(chessPreview,350);
+  });
+  $("chessShow").addEventListener("click",function(){chessPreview();});
+  $("chessResetProfile").addEventListener("click",function(){
+    var keep={color:chessState.style.color,accent:chessState.style.accent};
+    chessState.style=chessStyleWith(keep);
+    chessState.styleName="My style";
+    buildChessControls();chessPreview();
+    toast("Profile reset to classic Staunton proportions.");
+  });
+  $("chessSaveStyle").addEventListener("click",function(){
+    var name=$("chessStyleName").value.trim()||
+      ("My style "+(chessStyles.length-2));
+    var existing=chessStyles.find(function(e){return e.name===name;});
+    var copy=JSON.parse(JSON.stringify(chessState.style));
+    if(existing)existing.style=copy;
+    else chessStyles.push({name:name,style:copy});
+    chessState.styleName=name;
+    $("chessStyleName").value="";
+    buildChessStyleChips();
+    toast("Style “"+name+"” saved — tap it any time to dress the whole set in it.");
   });
   $("chessAdd").addEventListener("click",function(){
     var specs=chessParts(chessState.type,chessOpts(true),0,0);
@@ -8792,8 +9963,9 @@ function chessBatch(types,label){
     }
     snapshot();
     var spots=[[-42,0],[42,0],[0,0],[-42,22],[42,22],[0,-22]];
-    var spot=spots[Math.min(state.parts.filter(function(p){
-      return p.name.indexOf("Chess ")===0;}).length/6|0,spots.length-1)];
+    var bodies=state.parts.filter(function(p){
+      return /^Chess \w+ body$/.test(p.name);}).length;
+    var spot=spots[Math.min(bodies,spots.length-1)];
     var made=specsToParts(chessParts(chessState.type,chessOpts(true),
       spot[0],spot[1]));
     state.parts=state.parts.concat(made);
@@ -8807,7 +9979,11 @@ function chessBatch(types,label){
     chessBatch(["rook","knight","bishop","queen"],"Chess back rank A");});
   $("chessBackB").addEventListener("click",function(){
     chessBatch(["king","bishop","knight","rook"],"Chess back rank B");});
+  buildChessControls();
+  buildChessStyleChips();
+  paintChessSwatches();
 })();
+
 
 function isCutter(p){return p.type.indexOf("hole-")===0;}
 
@@ -9456,14 +10632,14 @@ var gizmoDrag=null;
 function gizmoPoint(p,kind){
   var box=partBoxes[p.id];if(!box)return null;
   var cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2;
-  if(kind==="x")return new THREE.Vector3(box.max.x+15,box.min.y+3,cz);
-  if(kind==="z")return new THREE.Vector3(cx,box.min.y+3,box.max.z+15);
-  if(kind==="spin")return new THREE.Vector3(box.min.x-15,box.max.y+6,box.min.z-6);
-  return new THREE.Vector3(cx,box.max.y+17,cz); /* push/pull top face */
+  if(kind==="x")return new THREE.Vector3(box.max.x+32,box.min.y+3,cz);
+  if(kind==="z")return new THREE.Vector3(cx,box.min.y+3,box.max.z+32);
+  if(kind==="spin")return new THREE.Vector3(box.min.x-32,box.max.y+10,box.min.z-14);
+  return new THREE.Vector3(cx,box.max.y+26,cz); /* push/pull top face */
 }
 function positionGizmo(){
   var p=selPart();
-  var hide=!p||p.locked||p.hidden||drag||liftDrag||cornerDrag||
+  var hide=!p||p.locked||p.hidden||drag||liftDrag||cornerDrag||resizeDrag||
     (typeof sections!=="undefined"&&sections.active)||!partBoxes[p.id];
   var vp=canvas.parentElement,vw=vp.clientWidth,vh=vp.clientHeight;
   [["gizmoX","x"],["gizmoZ","z"],["gizmoSpin","spin"],["gizmoPush","push"]]
@@ -9533,6 +10709,7 @@ window.addEventListener("pointercancel",endGizmo);
 /* ---- adaptive next-tool bar ---- */
 function cadBarBtn(label,sub,fn,on){
   var b=document.createElement("button");
+  b.dataset.cad=label.toLowerCase().replace(/[^a-z]+/g,"-");
   b.innerHTML=label+(sub?" <small>("+sub+")</small>":"");
   if(on)b.className="on";
   b.addEventListener("click",fn);
@@ -9571,6 +10748,8 @@ function updateCadBar(){
   }
   next.textContent="Next:";
   bar.appendChild(next);
+  bar.appendChild(cadBarBtn("Shrink/grow","even %",function(){
+    openScaleEditor(selectedGroup().length>1?"group":"part");}));
   var isSketch=/drawn|sketch-shape/.test(p.type);
   var isBox=/box|panel|slab|plaque|base/.test(p.type);
   if(isSketch){
@@ -9617,6 +10796,7 @@ function animate(){
   if(typeof stepDragLift==="function")stepDragLift(now);
   positionLiftHandle();
   positionCornerHandles();
+  positionResizeHandles();
   if(typeof positionGizmo==="function")positionGizmo();
   if(typeof drawOrientCube==="function")drawOrientCube();
   renderer.render(scene,camera);
