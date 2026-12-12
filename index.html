@@ -301,6 +301,36 @@ input,select{font-family:inherit;color:inherit}
 .scale-stretch.on .tog::after{left:19px}
 .scale-stretch small{display:block;color:var(--mut);font-weight:600;font-size:11.5px;margin-top:1px}
 
+/* transparent / glass card in the Selected part drawer */
+.glass-card{margin-top:0}
+.glass-row{grid-template-columns:1fr 98px}
+.glass-row .unit{white-space:nowrap}
+.tint-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 2px}
+.tint-btn{border:1px solid var(--line2);background:var(--panel);border-radius:10px;
+  padding:8px 2px 7px;font-size:11.5px;font-weight:750;color:var(--ink);text-align:center}
+.tint-btn:active{transform:scale(.97)}
+.tint-btn.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tint-btn .tc{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px;
+  border:1px solid rgba(128,128,128,.5)}
+.tint-btn small{display:block;color:var(--mut);font-weight:650;font-size:10.5px}
+.glass-note{margin:10px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}
+.glass-note b{color:var(--ink)}
+.search-sec{margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--mut)}
+.search-sec:first-of-type{margin-top:11px}
+.tool small{display:block;font-size:9.5px;color:var(--mut);font-weight:700;
+  line-height:1.2;padding:0 2px;margin-top:1px}
+.tool.neg small{color:var(--bad)}
+
+/* multi-select: drag-a-box marquee + count */
+.marquee{position:absolute;z-index:8;border:1.5px dashed #7c3aed;
+  background:rgba(124,58,237,.14);border-radius:4px;pointer-events:none}
+.marquee[hidden]{display:none}
+.marquee .mq-count{position:absolute;top:-26px;left:-1px;background:#7c3aed;
+  color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;
+  font-weight:800;white-space:nowrap}
+#vpSelectMany.on{background:#7c3aed;color:#fff;border-color:#7c3aed}
+
 /* viewport */
 .viewport{position:relative;height:100%;min-height:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--scene)}
 #scene{width:100%;max-width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -564,7 +594,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
   color:var(--ink);outline:none;min-width:0}
 .cad-grid input:focus,.cad-grid select:focus{border-color:var(--ink)}
 .cad-bar{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);
-  z-index:4;display:flex;gap:5px;flex-wrap:nowrap;justify-content:center;
+  z-index:4;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;
   max-width:calc(100% - 12px);pointer-events:none}
 .cad-bar button{pointer-events:auto;background:var(--pillbg);
   border:1px solid var(--line2);border-radius:999px;padding:7px 11px;
@@ -614,7 +644,8 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
   background:var(--panel2)}
 .part-row.hidden-part{opacity:.45}
 @media(max-width:920px){
-  .cad-bar{bottom:42px;gap:4px;flex-wrap:nowrap}
+  .cad-bar{bottom:42px;gap:4px;flex-wrap:wrap}
+  .cad-bar .cad-next.mass-count{display:block}
   .cad-bar button[data-cad="round-edge"],.cad-bar button[data-cad="cut-edge"],
   .cad-bar button[data-cad="move-a-face"]{display:none}
   .cad-bar button{padding:6px 8px;font-size:11px}
@@ -647,6 +678,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
         <span class="pill fit-ok" id="fitBadge">Fits your plate</span>
         <button class="pill" id="vpCurve" hidden title="Curve the selected part's corners — or grab a purple corner dot and drag">Curve corners</button>
         <button class="pill" id="vpStretch" hidden title="Corner-drag resize: locked proportions, or stretch one way">Resize: locked</button>
+        <button class="pill" id="vpSelectMany" title="Select many: drag a box over parts, or tap parts to add/remove them. Double-tap a part also adds/removes it.">Select many</button>
       </div>
       <div class="vp-bar vp-tr">
         <button class="pill" data-view="iso">Iso</button>
@@ -683,6 +715,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
       <button class="gizmo-handle gizmo-z" id="gizmoZ" hidden title="Drag to move front/back">↕ Move</button>
       <button class="gizmo-handle gizmo-spin" id="gizmoSpin" hidden title="Drag to spin">⟳ Spin</button>
       <button class="gizmo-handle gizmo-push" id="gizmoPush" hidden title="Drag up/down to push-pull the top face">⇕ Push/pull</button>
+      <div class="marquee" id="marquee" hidden><span class="mq-count" id="marqueeCount">0 selected</span></div>
       <div class="cad-bar" id="cadBar" aria-label="Suggested next tools"></div>
       <div class="guide-label" id="guideLabel"></div>
       <div class="vp-bar vp-bl"><span class="pill mono" id="dimsChip">— × — × — mm</span></div>
@@ -696,11 +729,11 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
         <div class="lib-search-box">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
           <input id="libSearch" type="search" autocomplete="off"
-            placeholder="Search builds — try “dragon” or “rhino”"
-            aria-label="Search pre-built toys, items and parts">
+            placeholder="Search everything — “dragon”, “holder”, “ring”, “chess”…"
+            aria-label="Search pre-builts, parts, chess, animals and tools">
           <button id="libSearchClear" aria-label="Clear search">✕</button>
         </div>
-        <p class="lib-search-meta" id="libSearchMeta">Search every pre-built and part. Everything here is made to actually work in resin.</p>
+        <p class="lib-search-meta" id="libSearchMeta">One search for everything — pre-builts, parts, chess, animals, desk stuff. Plain words work: “holder”, “box”, “stand”.</p>
       </div>
       <div class="build-note" id="buildNote" role="status"></div>
       <section class="drawer" data-drawer="library">
@@ -761,9 +794,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
             <button class="btn btn-hole" id="quickHole"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3"/></svg>Hole — cuts</button>
             <button class="btn" id="quickCurve" title="Curve the corners of the selected part"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="5.5"/></svg>Curve corners</button>
           </div>
-          <div class="picker-row">
-            <input class="search" id="partSearch" type="search" placeholder="Search parts…" aria-label="Search parts" style="flex:1">
-          </div>
+          <p class="note" style="margin:0 0 6px">Looking for something? Use the one search bar at the top — it searches parts, pre-builts, chess and animals all together.</p>
           <div class="picker-count" id="pickerCount"></div>
           <div id="tools"></div>
         </div>
@@ -1075,6 +1106,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
         </div>
         <button class="btn" id="optimizeBtn" style="width:100%;margin-bottom:9px">Optimize resin — hollow the big solid parts</button>
         <p class="note" id="optimizeResult" style="display:none;margin:0 0 12px"></p>
+        <p class="note" id="glassPrintNote" style="display:none;margin:0 0 12px"></p>
         <button class="btn btn-dark" id="downloadBtn2" style="width:100%">Download STL file</button>
         <div class="btn-row">
           <button class="btn" id="copySettingsBtn">Copy Chitubox settings</button>
@@ -1192,7 +1224,7 @@ var uid=1;
 function part(type,name,x,z,lift,w,d,h,color,extra){
   var p={id:uid++,type:type,name:name,x:x||0,z:z||0,lift:lift||0,w:w,d:d,h:h,
     rotY:0,tiltX:0,tiltZ:0,fx:1,fy:1,fz:1,
-    color:color||"#171717",text:"TEXT",radius:6,corner:0,
+    color:color||"#171717",opacity:1,text:"TEXT",radius:6,corner:0,
     count:0,inner:0,hostId:null,fitMode:"flat",_fitFace:null,_lines:null,
     chamfer:0,hidden:false,locked:false,
     points:null,holes:null,_drawW:0,_drawD:0};
@@ -1524,7 +1556,10 @@ var ICONS={
  loft:'<ellipse cx="12" cy="6" rx="6" ry="2.6"/><path d="M6 6l-2 12h16L18 6"/><ellipse cx="12" cy="18" rx="8" ry="2.6"/>',
  sweep:'<path d="M4 19C8 8 14 5 20 6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="6" r="2.6"/>',
  sketch:'<path d="M5 19 9 6l6 4 4-5v14Z"/><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="10" r="1.4"/>',
- merged:'<circle cx="9" cy="12" r="6"/><circle cx="16" cy="12" r="6"/>'
+ merged:'<circle cx="9" cy="12" r="6"/><circle cx="16" cy="12" r="6"/>',
+ glass:'<path d="M12 3.5c3 4 6 7.3 6 10.5a6 6 0 1 1-12 0C6 10.8 9 7.5 12 3.5Z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>',
+ scaleicon:'<path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/>',
+ flipicon:'<path d="M12 3v18" stroke-dasharray="3 3"/><path d="M8.5 7 4 12l4.5 5z"/><path d="m15.5 7 4.5 5-4.5 5z"/>'
 };
 /* type, label, category, [w,d,h], extras {icon,count,inner,radius,neg} */
 var PART_DEFS=[
@@ -3522,7 +3557,7 @@ function pointInGeo(geo,pt){
 
 /* ================= rebuild + stats ================= */
 var dims={x:0,y:0,z:0},volumeCm3=0,modelBox=new THREE.Box3();
-var partMeshes={},solidMeshes=[],holeMeshes=[],partBoxes={},selHelper=null;
+var partMeshes={},solidMeshes=[],holeMeshes=[],partBoxes={},selHelper=null,selHelpers=[];
 var overInfo={tooBig:false,msgs:[]};
 var cutCache=new Map(),geoCache=new Map();
 function partMatrix(p){
@@ -3689,6 +3724,9 @@ function supportInfo(p,x,z,excludeId,topLimit){
   });
   return best;
 }
+function partOpacity(p){
+  return isFinite(p.opacity)?Math.max(0,Math.min(1,p.opacity)):1;
+}
 function displayColor(hex){
   var c=new THREE.Color(hex);
   if(document.documentElement.dataset.theme==="dark"){
@@ -3706,6 +3744,8 @@ function rebuild(){
   });
   partMeshes={};solidMeshes=[];holeMeshes=[];partBoxes={};
   if(selHelper){scene.remove(selHelper);selHelper.geometry.dispose();selHelper=null;}
+  selHelpers.forEach(function(hh){scene.remove(hh);hh.geometry.dispose();});
+  selHelpers=[];
   var entries=state.parts.filter(function(p){return !p.hidden;}).map(function(p){
     /* cache pristine geometry per part state: selecting/tapping stays snappy
        instead of regenerating every part (letters especially) each time */
@@ -3777,13 +3817,25 @@ function rebuild(){
           cutCache.set(key,geo.clone());
         }
       }
-      var mat=new THREE.MeshStandardMaterial({color:displayColor(p.color),
-        roughness:.42,metalness:.04,side:THREE.DoubleSide});
+      /* transparent parts preview as real glass: glossy clearcoat,
+         see-through so parts inside/behind show, no depth write so
+         inner pieces never get hidden by the shell around them */
+      var op=partOpacity(p),mat;
+      if(op<.999){
+        mat=new THREE.MeshPhysicalMaterial({color:displayColor(p.color),
+          transparent:true,opacity:Math.max(op,.03),roughness:.08,
+          metalness:0,clearcoat:1,clearcoatRoughness:.08,ior:1.45,
+          depthWrite:false,side:THREE.DoubleSide});
+      }else{
+        mat=new THREE.MeshStandardMaterial({color:displayColor(p.color),
+          roughness:.42,metalness:.04,side:THREE.DoubleSide});
+      }
       if(typeof cadState!=="undefined"&&cadState.sectionOn)
         mat.clippingPlanes=[new THREE.Plane(
           new THREE.Vector3(-1,0,0),cadState.sectionX)];
       mesh=new THREE.Mesh(geo,mat);
-      mesh.castShadow=true;mesh.receiveShadow=true;
+      mesh.castShadow=op>.55;mesh.receiveShadow=true;
+      if(op<.999)mesh.renderOrder=3; /* glass draws after solid parts */
       solidMeshes.push(mesh);
     }
     mesh.userData.partId=p.id;
@@ -3815,9 +3867,16 @@ function rebuild(){
     }
   });
   if(selBox&&!selBox.isEmpty()){
-    selHelper=new THREE.Box3Helper(selBox,0x7c3aed);
+    var isGroup=groupIds.length>1;
+    selHelper=new THREE.Box3Helper(selBox,isGroup?0xdb2777:0x7c3aed);
     selHelper.material.depthTest=false;selHelper.renderOrder=7;
     scene.add(selHelper);
+    if(isGroup)groupIds.forEach(function(id){
+      if(!partBoxes[id])return;
+      var hh=new THREE.Box3Helper(partBoxes[id],0x7c3aed);
+      hh.material.depthTest=false;hh.renderOrder=7;
+      scene.add(hh);selHelpers.push(hh);
+    });
   }
   var hint=$("emptyHint");
   hint.classList.toggle("show",!solidMeshes.length);
@@ -3882,6 +3941,17 @@ function updateStats(){
     $("fitWarnText").textContent="Too big for your Mars 2 Pro. "+overInfo.msgs.join(" ");
   }else warn.classList.remove("show");
   $("fitActions").style.display=overInfo.tooBig?"flex":"none";
+  var glassNote=$("glassPrintNote");
+  if(glassNote){
+    var glassN=state.parts.filter(function(p){
+      return !isNeg(p)&&partOpacity(p)<.999;}).length;
+    glassNote.style.display=glassN?"block":"none";
+    if(glassN)glassNote.textContent="Transparent: "+glassN+" part"+
+      (glassN===1?"":"s")+" set see-through. The STL carries shape only — "+
+      "load clear/transparent resin to actually see through the print. "+
+      "Thin walls come out clearer; thick walls look frostier. Sanding + "+
+      "a clear coat after curing makes it glassy.";
+  }
   var printSub=$("printDrawerSub");
   if(printSub)printSub.textContent=!solidMeshes.length
     ?"Download the STL for Chitubox"
@@ -4083,7 +4153,7 @@ function openScaleEditor(scope){
   openDrawer("editor");
   setTimeout(function(){
     var el=$("scaleSlider");
-    if(el){el.scrollIntoView({block:"nearest"});
+    if(el){scrollSideTo(el.closest(".scale-card")||el);
       try{el.focus({preventScroll:true});}catch(e){el.focus();}}
   },60);
 }
@@ -4197,6 +4267,230 @@ function buildScaleCard(){
   return card;
 }
 
+
+/* ================= transparent / glass =================
+   Opacity lives on the part (0 = clear, 1 = solid), so it saves with
+   the project, copies/duplicates with the part, and flip/shrink never
+   touch it. Tint presets set color + opacity together. The preview is
+   glossy glass; the STL is shape only — real transparency comes from
+   printing in clear resin (the card says so, plainly). */
+var glassScope="part",glassScopeSig="";
+var TINTS=[
+  ["Clear","#dff2f7",18],["Smoke","#3c4147",38],
+  ["Ice blue","#3e9fd8",35],["Amber","#e09a2b",40],
+  ["Green","#3fae6a",35],["Pink","#e87aa8",35],
+  ["Purple","#8a63d2",35],["Red","#d64541",40]];
+function glassScopeOptions(){
+  var opts=[],p=selPart();
+  var group=(typeof selectedGroup==="function")?selectedGroup():[];
+  var solidGroup=group.filter(function(q){return !isNeg(q);});
+  var solidAll=state.parts.filter(function(q){return !isNeg(q);});
+  if(p&&!isNeg(p))opts.push({key:"part",label:"This part",parts:[p]});
+  if(solidGroup.length>1)opts.push({key:"group",
+    label:"Selected group ("+solidGroup.length+")",parts:solidGroup});
+  if(solidAll.length>1||!p||isNeg(p))
+    opts.push({key:"project",
+      label:"Whole project ("+solidAll.length+")",parts:solidAll});
+  return opts;
+}
+function currentGlassOption(){
+  var sig=scaleSig();
+  if(sig!==glassScopeSig){
+    glassScopeSig=sig;
+    var group=(typeof selectedGroup==="function")?selectedGroup():[];
+    var p=selPart();
+    glassScope=group.length>1?"group":(p&&!isNeg(p)?"part":"project");
+  }
+  var opts=glassScopeOptions();
+  for(var i=0;i<opts.length;i++)
+    if(opts[i].key===glassScope)return{opt:opts[i],opts:opts};
+  return{opt:opts[opts.length-1]||null,opts:opts};
+}
+function glassLabelFor(opt){
+  if(!opt)return"build";
+  if(opt.key==="part")return opt.parts[0].name;
+  if(opt.key==="group")return opt.parts.length+" selected parts";
+  return"whole project";
+}
+function opacityWord(pct){
+  if(pct>=100)return"solid";
+  if(pct>=70)return"mostly solid, a little see-through";
+  if(pct>=40)return"translucent — shapes show through";
+  if(pct>=15)return"clear glass — you can see inside it";
+  if(pct>=1)return"nearly invisible glass";
+  return"invisible (faint ghost in preview so you can find it — it still prints full size)";
+}
+function glassTargets(opt){
+  return opt?opt.parts.filter(function(q){return !q.locked;}):[];
+}
+function applyOpacity(opt,pct){
+  var parts=glassTargets(opt);
+  if(!parts.length){
+    toast("Locked — unlock it in Parts to make it transparent.");return;}
+  pct=Math.max(0,Math.min(100,Math.round(pct)));
+  snapshot("Transparency: "+glassLabelFor(opt)+" "+pct+"% solid");
+  parts.forEach(function(q){q.opacity=pct/100;});
+  rebuild();buildPartsList();buildEditor();
+  toast(glassLabelFor(opt)+" now "+pct+"% solid — "+opacityWord(pct)+"."+
+    (pct<100?" Print in clear resin to really see through it.":""));
+}
+function applyTint(opt,tint){
+  var parts=glassTargets(opt);
+  if(!parts.length){
+    toast("Locked — unlock it in Parts to tint it.");return;}
+  snapshot("Tint: "+glassLabelFor(opt)+" "+tint[0]);
+  parts.forEach(function(q){q.color=tint[1];q.opacity=tint[2]/100;});
+  rebuild();buildPartsList();buildEditor();
+  toast(glassLabelFor(opt)+" is "+tint[0].toLowerCase()+" transparent ("+
+    tint[2]+"% solid) — print in clear resin for real.");
+}
+function hexRgba(hex,a){
+  var n=parseInt(hex.slice(1),16);
+  return"rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+}
+function openGlassEditor(scope){
+  if(scope){glassScope=scope;glassScopeSig=scaleSig();}
+  openDrawer("editor");
+  buildEditor();
+  setTimeout(function(){
+    var el=$("glassSlider");
+    if(el){scrollSideTo(el.closest(".scale-card")||el);
+      try{el.focus({preventScroll:true});}catch(e){el.focus();}}
+  },60);
+}
+/* the Transparent card under Shrink/grow in the Selected part drawer */
+function buildGlassCard(){
+  var cur=currentGlassOption(),opt=cur.opt;
+  var card=document.createElement("div");
+  card.className="scale-card glass-card";card.id="glassCard";
+  var h=document.createElement("h3");
+  h.textContent="Transparent — make it see-through";
+  card.appendChild(h);
+  var sub=document.createElement("p");sub.className="sc-sub";
+  sub.textContent="Slide toward clear and it turns to glass in the "+
+    "preview — you can see parts inside and behind it. Pick a tint "+
+    "for colored glass.";
+  card.appendChild(sub);
+  if(!opt||!opt.parts.length){
+    var none=document.createElement("p");none.className="glass-note";
+    none.textContent="Cutting parts never print, so transparency "+
+      "doesn't apply to them. Select a solid part to make it clear.";
+    card.appendChild(none);
+    return card;
+  }
+  if(cur.opts.length>1){
+    var scopes=document.createElement("div");scopes.className="scale-scopes";
+    cur.opts.forEach(function(o){
+      var b=document.createElement("button");b.textContent=o.label;
+      if(o.key===opt.key)b.className="sel";
+      b.setAttribute("aria-pressed",o.key===opt.key?"true":"false");
+      b.addEventListener("click",function(){
+        glassScope=o.key;glassScopeSig=scaleSig();buildEditor();});
+      scopes.appendChild(b);
+    });
+    card.appendChild(scopes);
+  }
+  var parts=glassTargets(opt);
+  var lockedN=opt.parts.length-parts.length;
+  var vals=parts.map(function(q){return Math.round(partOpacity(q)*100);});
+  var mixed=vals.some(function(v){return v!==vals[0];});
+  var startPct=vals.length?vals[0]:100;
+  var row=document.createElement("div");row.className="scale-row glass-row";
+  row.innerHTML='<input type="range" id="glassSlider" min="0" max="100" step="1" value="'+
+    startPct+'" aria-label="Transparency, percent solid — 100 is solid, 0 is clear">'+
+    '<span class="num"><input type="number" id="glassPct" min="0" max="100" step="1" value="'+
+    startPct+'" aria-label="Percent solid"><span class="unit">% solid</span></span>';
+  card.appendChild(row);
+  var ends=document.createElement("div");ends.className="scale-ends";
+  ends.innerHTML="<span>← 0% clear</span><span>see-through</span><span>100% solid →</span>";
+  card.appendChild(ends);
+  var quick=document.createElement("div");quick.className="scale-quick";
+  [[100,"100% solid"],[75,"75%"],[50,"50%"],[35,"35%"],[20,"20%"],[10,"10% glass"]]
+  .forEach(function(pr){
+    var b=document.createElement("button");b.textContent=pr[1];
+    b.disabled=!parts.length;
+    b.setAttribute("aria-label","Set "+glassLabelFor(opt)+" to "+pr[0]+" percent solid");
+    b.addEventListener("click",function(){applyOpacity(opt,pr[0]);});
+    quick.appendChild(b);
+  });
+  card.appendChild(quick);
+  var tintHead=document.createElement("p");tintHead.className="sc-sub";
+  tintHead.style.margin="12px 0 0";
+  tintHead.textContent="Transparent tints (sets color + see-through):";
+  card.appendChild(tintHead);
+  var tgrid=document.createElement("div");tgrid.className="tint-grid";
+  TINTS.forEach(function(tint){
+    var b=document.createElement("button");b.className="tint-btn";
+    var isSel=parts.length&&parts.every(function(q){
+      return q.color===tint[1]&&
+        Math.abs(partOpacity(q)*100-tint[2])<1;});
+    if(isSel)b.className+=" sel";
+    b.setAttribute("aria-pressed",isSel?"true":"false");
+    b.setAttribute("aria-label","Make "+glassLabelFor(opt)+" "+
+      tint[0]+" transparent, "+tint[2]+" percent solid");
+    var tc=document.createElement("span");tc.className="tc";
+    tc.style.background="linear-gradient("+hexRgba(tint[1],.55)+","+
+      hexRgba(tint[1],.55)+"),conic-gradient(#b9b9b4 25%,#ffffff 0 50%,"+
+      "#b9b9b4 0 75%,#ffffff 0)";
+    tc.style.backgroundSize="100% 100%,10px 10px";
+    b.appendChild(tc);
+    b.appendChild(document.createTextNode(tint[0]));
+    var sm=document.createElement("small");
+    sm.textContent=tint[2]+"% solid";b.appendChild(sm);
+    b.disabled=!parts.length;
+    b.addEventListener("click",function(){applyTint(opt,tint);});
+    tgrid.appendChild(b);
+  });
+  card.appendChild(tgrid);
+  var now=document.createElement("p");now.className="scale-now";now.id="glassNow";
+  card.appendChild(now);
+  function paintReadout(pct){
+    now.textContent=(mixed&&pct===startPct
+      ?"Mixed right now — the slider sets them all the same. "
+      :glassLabelFor(opt)+": ")+pct+"% solid — "+opacityWord(pct)+"."+
+      (lockedN?" "+lockedN+" locked part"+(lockedN>1?"s":"")+
+        " won't change.":"");
+  }
+  paintReadout(startPct);
+  var note=document.createElement("p");note.className="glass-note";
+  note.innerHTML="<b>Real print:</b> the STL carries shape only, so "+
+    "transparency comes from the resin — print in <b>clear/transparent "+
+    "resin</b> to actually see through it. Thicker walls look less clear "+
+    "(frostier, a bit yellow); thin walls come out clearer. After curing, "+
+    "sanding + a clear coat makes it way more glassy.";
+  card.appendChild(note);
+  var slider=row.querySelector("#glassSlider"),
+      pctIn=row.querySelector("#glassPct");
+  slider.disabled=!parts.length;pctIn.disabled=!parts.length;
+  var snapped=false,lastPct=startPct;
+  slider.addEventListener("input",function(){
+    if(!parts.length)return;
+    if(!snapped){
+      snapped=true;
+      snapshot("Transparency: "+glassLabelFor(opt));
+    }
+    lastPct=Math.max(0,Math.min(100,parseFloat(slider.value)||0));
+    pctIn.value=Math.round(lastPct);
+    parts.forEach(function(q){q.opacity=lastPct/100;});
+    rebuild();
+    mixed=false;paintReadout(Math.round(lastPct));
+  });
+  slider.addEventListener("change",function(){
+    if(!snapped)return;
+    snapped=false;
+    buildPartsList();buildEditor();
+    toast(glassLabelFor(opt)+" now "+Math.round(lastPct)+"% solid — "+
+      opacityWord(Math.round(lastPct))+"."+
+      (lastPct<100?" Print in clear resin to really see through it.":""));
+  });
+  pctIn.addEventListener("change",function(){
+    var v=parseFloat(pctIn.value);
+    if(isNaN(v)){pctIn.value=startPct;return;}
+    applyOpacity(opt,v);
+  });
+  return card;
+}
+
 function shrinkToFit(){
   if(!solidMeshes.length)return;
   snapshot();
@@ -4304,24 +4598,24 @@ function subDrawer(title,count,open,buildBody){
 
 /* ================= add-part picker ================= */
 var pickerQuery="",pickerOpenCat="Basics";
-$("partSearch").addEventListener("input",function(e){
-  pickerQuery=e.target.value.trim().toLowerCase();renderPicker();
-});
+/* no second search bar here — the one bar at the top drives this too */
 function renderPicker(){return preserveSideScroll(renderPickerInner);}
 function renderPickerInner(){
   var wrap=$("tools");wrap.innerHTML="";
   var defs=PART_DEFS.map(function(d){return PART_MAP[d[0]];}).filter(function(def){
-    if(pickerQuery&&(def.label+" "+def.cat+" "+def.type).toLowerCase()
-      .indexOf(pickerQuery)<0)return false;
+    if(pickerQuery&&scorePart(def,pickerQuery)<24)return false;
     return true;
   });
+  if(pickerQuery)defs.sort(function(a,b){
+    return scorePart(b,pickerQuery)-scorePart(a,pickerQuery);});
   $("pickerCount").textContent=pickerQuery
-    ?defs.length+" part"+(defs.length===1?"":"s")+" match"
+    ?defs.length+" part"+(defs.length===1?"":"s")+" match “"+pickerQuery+
+      "” — same results as the search bar at the top"
     :PART_DEFS.length+" parts — tap a group arrow, then a part";
   var sub=$("addDrawerSub");
   if(sub)sub.textContent=PART_DEFS.length+" parts, grouped — tap an arrow";
   if(!defs.length){
-    wrap.innerHTML='<div class="no-results">No parts match. Try “ring”, “gear” or “hole”.</div>';
+    wrap.innerHTML='<div class="no-results">No parts match that. Closest builds and parts are in the search results at the top.</div>';
     return;
   }
   CATS.forEach(function(cat){
@@ -6449,9 +6743,327 @@ function allPrebuilts(){
   });
   return out;
 }
-function defSearchText(def,cat){
-  return (def.name+" "+def.desc+" "+cat+" "+(def.kw||"")+" "+
-    (def.note||"")).toLowerCase();
+/* Plain words -> the words the library actually uses. Searching
+   "holder" finds stands and organizers; "box" finds trays and cups;
+   "animal" finds the whole creatures shelf. */
+var SYNONYMS={
+  holder:"stand organizer tray cup rack mount",many:"select mass group",mass:"select many group copy paste",multiple:"select many mass group",together:"mass group select",stand:"holder pedestal easel tripod base rack",
+  box:"tray container cup organizer bank case bin",container:"box tray cup organizer bank",
+  storage:"organizer tray box holder bank",organizer:"tray holder box desk",
+  ring:"band washer torus hoop circle loop",hoop:"ring torus circle",
+  circle:"disc ring round torus washer",round:"disc cylinder sphere ring torus ball",
+  ball:"sphere dome orb",cube:"box block square",square:"box block panel base",
+  tube:"pipe cylinder hollow straw",pipe:"tube cylinder",
+  hole:"cut cutter slot scoop engrave drill",cut:"hole cutter slot engrave",
+  letter:"text name sign plaque block",name:"text letter keychain plaque sign",
+  text:"letter name sign plaque engrave",sign:"plaque text letter panel",
+  phone:"stand holder",cable:"charger cord spool holder winder",
+  charger:"cable cord holder",cord:"cable spool winder",
+  animal:"cat dog frog turtle owl shark elephant rhino unicorn octopus penguin axolotl dragon snake creature",
+  pet:"cat dog",creature:"dragon animal snake",
+  toy:"fidget spinner clicker dice snake dragon top yoyo skateboard",
+  fidget:"spinner clicker ring snake dice",
+  desk:"organizer stand holder tray bookend glasses headphone",
+  kitchen:"soap dish tray cup",bathroom:"soap toothbrush holder dish",
+  money:"piggy bank coin",coin:"piggy bank money tray",
+  key:"keychain ring",keychain:"ring name heart lightning",
+  magic:"wand unicorn crown star",award:"trophy cup crown",
+  trophy:"cup award",cup:"trophy holder container mug",mug:"cup holder",
+  plant:"pot flower vase",flower:"plant pot vase heart",
+  book:"bookend shelf",shelf:"bookend stand organizer",
+  sunglasses:"glasses stand",headphone:"stand holder",earbud:"tray",
+  battery:"tray holder aa",door:"stop wedge",wedge:"ramp door stop",
+  gear:"cog pulley rack wheel",cog:"gear",wheel:"tire axle roller pulley",
+  tire:"wheel roller",spin:"spinner top ring",spinner:"fidget spin ring top",
+  click:"clicker button press",button:"clicker press knob",press:"clicker button",
+  stair:"steps ramp bridge",step:"stair ramp",
+  roof:"house dome gable cone tunnel",house:"roof wall window door",
+  wall:"panel window fence corner",window:"wall panel",fence:"wall panel grid",
+  heart:"love charm ornament",love:"heart",star:"sparkle wand",
+  crown:"king queen royal chess",king:"chess crown",queen:"chess crown",
+  pawn:"chess",rook:"chess castle battlement",knight:"chess horse",
+  bishop:"chess mitre",chess:"pawn rook knight bishop queen king staunton",
+  horse:"knight unicorn",castle:"rook chess crown tower",
+  tower:"rook chess pedestal stand",snake:"flexi segment animal",
+  flexi:"snake dragon articulated segment",articulated:"dragon snake flexi segment joint",
+  moving:"flexi articulated hinge joint",joint:"hinge pin ball socket connector",
+  hinge:"joint pin flexi",connector:"joint peg socket cross corner tee",
+  peg:"pin socket post",pin:"peg joint axle",
+  screw:"bolt nut post thread",bolt:"screw nut washer lightning",
+  nut:"bolt screw washer",washer:"ring nut disc",
+  spring:"coil bounce",coil:"spring spool cable",
+  hook:"hanger hang clip",hanger:"hook",handle:"grip knob pull",
+  grip:"handle knob",knob:"handle button dial",clip:"clamp holder grip",
+  clamp:"clip holder",dice:"die game roll",die:"dice",
+  game:"dice chess spinner",car:"wheel race vehicle",race:"car",
+  skateboard:"skate fingerboard wheel",skate:"skateboard",
+  transparent:"clear glass see tint opacity",clear:"transparent glass tint",
+  glass:"transparent clear tint stand holder sunglasses",
+  see:"transparent clear",tint:"transparent clear color",color:"tint paint",
+  paint:"color tint",shrink:"smaller scale resize grow",smaller:"shrink scale",
+  bigger:"grow scale larger",larger:"grow bigger scale",grow:"bigger scale resize",
+  scale:"shrink grow resize size",resize:"scale shrink grow size",
+  flip:"mirror reverse turn",mirror:"flip reverse",
+  draw:"sketch drawn line shape",sketch:"draw drawn shape",
+  dino:"dinosaur trex",dinosaur:"dino trex",rex:"dinosaur dino",
+  rhinoceros:"rhino",kitten:"cat",puppy:"dog",toad:"frog",
+  tortoise:"turtle",squid:"octopus",salamander:"axolotl",
+  bird:"owl penguin feather wing",fish:"shark fin sea",
+  sea:"shark turtle octopus shell",ocean:"shark octopus sea",
+  wing:"feather dragon flipper",feather:"wing flipper",
+  flipper:"wing penguin fin",tail:"curve animal dragon snake",
+  ear:"animal cat dog",leg:"paw animal foot",paw:"leg animal",
+  foot:"leg paw base stand",head:"muzzle animal knight",
+  muzzle:"head animal nose",nose:"muzzle head trunk",trunk:"elephant nose",
+  shell:"turtle dome",tentacle:"octopus arm",arm:"tentacle handle",
+  crystal:"dragon gem segment",gem:"crystal diamond",diamond:"crystal gem",
+  rainbow:"dragon winged unicorn",spool:"cable winder coil reel",
+  reel:"spool cable",winder:"spool cable",dish:"soap tray bowl plate",
+  plate:"tray dish disc base plaque",bowl:"cup dish tray",
+  vase:"pot plant bottle flower",bottle:"vase container tube",
+  pot:"plant vase cup",tray:"dish holder organizer box",
+  bank:"piggy money coin",piggy:"bank money",soap:"dish bathroom",
+  toothbrush:"holder bathroom brush",brush:"toothbrush holder",
+  light:"lightning bolt",lightning:"bolt storm",storm:"lightning",
+  arrow:"pointer direction",pointer:"arrow",moon:"night crescent",
+  night:"moon owl",shield:"armor badge crest",armor:"shield knight",
+  badge:"shield star plaque",cross:"plus connector church",
+  church:"cross plus",plus:"cross",easel:"stand tripod display",
+  tripod:"stand easel legs",display:"stand easel pedestal plaque",
+  base:"stand pedestal disc square round",pedestal:"stand base column",
+  column:"pedestal post tube cylinder",post:"cylinder peg stand screw",
+  pole:"cylinder tube post axle",rod:"axle cylinder bar",
+  bar:"axle rod panel handle",axle:"rod shaft wheel pin",shaft:"axle rod",
+  roller:"wheel cylinder rolling",rolling:"roller wheel",
+  socket:"ball joint peg holder",arch:"bridge tunnel doorway",
+  bridge:"arch ramp span",tunnel:"arch tube cave",cave:"tunnel dome arch",
+  dome:"roof half sphere cap",cap:"dome lid cover knob",
+  lid:"cap cover disc",cover:"lid cap panel",
+  panel:"flat wall board sign plaque",board:"panel plaque flat skateboard clicker",
+  flat:"panel disc plate",grid:"panel fence lattice",lattice:"grid fence",
+  corner:"bracket angle wall",bracket:"corner mount holder",
+  angle:"corner bracket ramp wedge",ramp:"wedge slope stairs",
+  slope:"ramp wedge",engrave:"hole text carve",carve:"engrave hole cut",
+  scoop:"hole dent bowl",dent:"scoop hole",countersink:"hole cone screw",
+  slot:"hole groove channel",groove:"slot channel track",
+  channel:"slot tube groove",track:"groove slot rail",rail:"rack track bar",
+  rack:"gear holder stand shelf",pulley:"gear wheel belt",
+  belt:"pulley gear band",band:"ring strap loop",strap:"band ring handle",
+  loop:"ring band chain",chain:"link ring loop",link:"chain connector joint",
+  shape:"sketch draw",line:"drawn curve tube sweep",
+  curve:"curved arc bend tail wall",arc:"curve arch",bend:"curve elbow corner",
+  elbow:"bend tube corner pipe",sweep:"tube path curve loft",
+  path:"sweep tube track",loft:"blend shape morph",blend:"loft morph",
+  revolve:"spin profile lathe vase chess",lathe:"revolve spin profile chess",
+  profile:"revolve chess spin",boolean:"combine merge csg cut union",
+  combine:"boolean merge csg union",merge:"combine boolean",
+  union:"combine boolean",csg:"boolean combine",
+  smile:"face mouth cute",face:"smile head glasses",mouth:"smile muzzle",
+  cute:"cat frog axolotl penguin owl octopus heart",kawaii:"cute",
+  school:"desk organizer book pencil pen",pen:"organizer cup holder pencil",
+  pencil:"pen organizer cup",office:"desk organizer pen",
+  home:"door soap tray plant",gift:"heart trophy crown keychain ornament",
+  ornament:"heart lightning charm decoration",
+  charm:"heart lightning keychain ornament",
+  decoration:"ornament heart star crown",tree:"plant star cone",
+  soccer:"ball sphere trophy",sport:"ball trophy skateboard",
+  music:"headphone stand",hat:"cone crown",valentine:"heart love",
+  wizard:"wand magic",spell:"wand magic",prize:"trophy award",
+  winner:"trophy award",garden:"plant pot flower",mobile:"phone stand",
+  keys:"keychain ring tray",wallet:"tray organizer",glasses:"stand holder"
+};
+/* plain-word keywords per part type, so "ball" finds Sphere and
+   "donut" finds the ring torus */
+var PART_KW={
+  "box":"cube block container square brick","panel":"flat board wall sign plate",
+  "disc":"circle round coin flat plate lid","cylinder":"tube round post pole rod column",
+  "sphere":"ball round orb globe","cone":"pointy spike hat","pyramid":"pointy triangle roof",
+  "capsule":"pill rounded rod","wedge":"ramp slope doorstop triangle",
+  "torus":"ring donut hoop loop circle","tube":"pipe hollow holder straw cylinder",
+  "elbow":"pipe bend corner tube","cup":"holder container mug pot pen",
+  "tray":"dish holder box organizer plate","bowl":"dish cup round container",
+  "funnel":"cone pour hopper","bottle":"vase container neck",
+  "vase":"pot plant bottle flower","hole-round":"hole cut drill circle cutter",
+  "hole-box":"hole cut slot square cutter window","hole-slot":"hole slot groove cut",
+  "hole-sphere":"scoop dent hole bowl cut","hole-cone":"countersink hole screw cut",
+  "hole-text":"engrave text letter carve cut name","gear":"cog teeth wheel pulley",
+  "gear-ring":"gear ring cog teeth","rack":"gear teeth rail track",
+  "pulley":"wheel belt gear groove","wheel":"tire roller round axle",
+  "axle":"rod shaft pin bar wheel","axle-caps":"axle rod shaft caps",
+  "roller":"wheel cylinder rolling pin","hub":"center wheel axle socket",
+  "ball-joint":"ball joint socket pivot","socket":"cup holder ball joint peg",
+  "hinge":"joint door flexi fold","peg":"pin post dowel connector",
+  "peg-socket":"socket hole peg connector","cross":"connector plus joint",
+  "corner":"bracket angle wall joint","t-joint":"tee connector joint pipe",
+  "text":"letter name sign words flat","text-stand":"letter name sign standing words",
+  "letter-block":"letter block cube alphabet","plaque":"sign plate name board display",
+  "window-wall":"wall window panel house","fence":"wall panel grid railing",
+  "grid-panel":"grid panel lattice fence vent","curved-wall":"wall curve panel arc",
+  "corner-wall":"corner wall panel","stairs":"steps stair staircase",
+  "ramp":"slope wedge incline","spiral-stairs":"stairs spiral steps tower",
+  "bridge":"arch span crossing","arch":"doorway tunnel bridge curve",
+  "dome":"roof cap half sphere","cone-roof":"roof cone hat tower",
+  "gable-roof":"roof house triangle","tunnel":"arch cave tube passage",
+  "star":"sparkle badge ornament","heart":"love charm valentine",
+  "bolt-icon":"lightning bolt storm flash","arrow":"pointer direction sign",
+  "plus":"cross add church","moon":"crescent night","shield":"armor badge crest knight",
+  "crown":"king queen royal tiara","round-base":"base stand disc pedestal display",
+  "square-base":"base stand square pedestal display",
+  "pedestal":"stand base column display trophy",
+  "phone-stand":"phone stand holder desk mobile","easel":"stand display tripod art",
+  "tripod":"stand legs camera easel","band-ring":"ring band jewelry finger hoop",
+  "hook":"hanger hang wall clip","knob":"handle dial grip door",
+  "handle":"grip pull bar carry","screw-post":"screw post mount thread boss",
+  "bolt-screw":"bolt screw thread hex","nut":"hex bolt screw thread",
+  "washer":"ring disc spacer flat","spring":"coil bounce compression",
+  "chain-link":"chain link loop connector","clip":"clamp holder grip paper",
+  "hole-capsule":"hole slot cut capsule cutter",
+  "crystal-segment":"dragon crystal segment flexi articulated",
+  "crystal-legs":"dragon crystal segment legs flexi",
+  "crystal-head":"dragon crystal head creature","crystal-tail":"dragon crystal tail segment",
+  "winged-segment":"dragon winged segment flexi articulated",
+  "winged-legs":"dragon winged segment legs flexi",
+  "winged-head":"dragon winged head creature","winged-tail":"dragon winged tail segment",
+  "dragon-wing":"dragon wing feather flipper","snake-segment":"snake segment flexi articulated",
+  "snake-head":"snake head animal","snake-tail":"snake tail segment",
+  "joint-pin":"pin joint hinge flexi connector",
+  "animal-body":"animal body creature torso sculpted",
+  "muzzle-head":"animal head muzzle nose face","trophy-cup":"trophy cup award bowl",
+  "trophy-handle":"trophy handle award","leg":"animal leg paw foot",
+  "ear":"animal ear cat dog","fin":"fish shark wing flipper",
+  "shell":"turtle shell dome armor","tentacle":"octopus arm squid",
+  "trunk":"elephant trunk nose","tail-curve":"tail curve animal",
+  "feather-wing":"wing feather flipper bird dragon","smile":"face mouth cute grin",
+  "knight-head":"knight chess horse head mane",
+  "rook-top":"rook chess castle battlements tower",
+  "crown-points":"queen crown chess points tiara",
+  "revolve":"lathe spin profile vase chess turned",
+  "loft":"blend morph shape transition","sweep":"tube path curve pipe bend",
+  "sketch-shape":"sketch shape polygon draw extrude",
+  "csg":"boolean combine merge union body","drawn":"draw sketch shape outline custom",
+  "drawn-line":"draw line curve squiggle custom",
+  "hole-drawn":"draw cutter hole sketch custom"
+};
+/* extra plain words for pre-builts that shipped without keywords */
+var PREBUILT_KW={
+  "Fidget spinner":"spin fidget toy bearing","Wiggle snake":"snake flexi articulated animal toy",
+  "Clicker button":"click press button fidget toy","Gear fidget":"gear cog spin fidget toy",
+  "Mini race car":"car wheel vehicle toy race","Phone stand":"phone holder desk mobile stand",
+  "Desk organizer":"desk pen pencil holder storage office",
+  "Catch-all tray":"tray keys coins earbuds holder dish storage",
+  "Plant pot":"plant pot flower vase garden","Name keychain":"keychain key ring name letters gift",
+  "Heart charm":"heart love charm ornament gift keychain",
+  "Trophy cup":"trophy award cup winner prize","Royal crown":"crown king queen royal tiara costume",
+  "Magic wand":"wand magic star wizard spell",
+  "Lightning charm":"lightning bolt charm storm ornament",
+  "Pop-it board":"pop fidget clicker toy bubbles"
+};
+/* designers + tools are searchable too — tap goes straight there */
+var SEARCH_TOOLS=[
+  {name:"Chess designer",cat:"Designer",icon:"chess",
+   desc:"Drag the profile — pawn, rook, knight, bishop, queen, king, full sets in batches.",
+   kw:"chess pawn rook knight bishop queen king staunton designer profile set lathe",
+   go:function(){openDrawer("chess",true);}},
+  {name:"Make it transparent",cat:"Tool",icon:"glass",
+   desc:"Clear, smoke, blue, amber — slider + tints for a part, group or whole project.",
+   kw:"transparent clear glass see tint opacity smoke amber resin",
+   go:function(){openGlassEditor(selectedGroup().length>1?"group":
+     (selPart()&&!isNeg(selPart())?"part":"project"));}},
+  {name:"Draw your own",cat:"Designer",icon:"pen",
+   desc:"Sketch a shape on the pad and it becomes a real 3D part.",
+   kw:"draw sketch shape line custom outline pen",
+   go:function(){openDrawer("draw",true);}},
+  {name:"Shrink / grow evenly",cat:"Tool",icon:"scaleicon",
+   desc:"One % scales everything the same — smaller or bigger, never deformed.",
+   kw:"shrink grow smaller bigger scale resize size percent",
+   go:function(){openScaleEditor(selectedGroup().length>1?"group":
+     (selPart()?"part":"project"));}},
+  {name:"Select many — mass copy/paste",cat:"Tool",icon:"merged",
+   desc:"Drag a box over parts or double-tap to add/remove, then copy, paste, move, flip, shrink or delete the mass together.",
+   kw:"select many mass group copy paste box marquee multiple together all",
+   go:function(){setBoxSelectMode(true);}},
+  {name:"Flip / mirror",cat:"Tool",icon:"flipicon",
+   desc:"Left-right, front-back or over — for a part, group or whole project.",
+   kw:"flip mirror reverse turn over",
+   go:function(){openDrawer("editor",true);
+     toast("Flip buttons are in Selected part, under Flip.");}}
+];
+function normTok(t){
+  t=String(t).toLowerCase().replace(/[^a-z0-9]/g,"");
+  if(t.length>3&&/ies$/.test(t))t=t.slice(0,-3)+"y";
+  else if(t.length>3&&/(ses|xes|zes|ches|shes)$/.test(t))t=t.slice(0,-2);
+  else if(t.length>2&&/s$/.test(t)&&!/ss$/.test(t))t=t.slice(0,-1);
+  return t;
+}
+function tokSet(text){
+  var set={};
+  String(text||"").toLowerCase().split(/[^a-z0-9]+/).forEach(function(t){
+    t=normTok(t);if(t)set[t]=1;});
+  return set;
+}
+function queryTokens(q){
+  return String(q||"").toLowerCase().split(/[^a-z0-9]+/)
+    .map(normTok).filter(function(t){return !!t;});
+}
+/* one scorer for builds, parts and tools: exact name beats keyword
+   beats category beats synonym, so plain words still rank sensibly */
+function scoreText(name,cat,kw,q){
+  var toks=queryTokens(q);
+  if(!toks.length)return 0;
+  var nameSet=tokSet(name),catSet=tokSet(cat),kwSet=tokSet(kw);
+  var nameList=Object.keys(nameSet),score=0,matched=0;
+  if(String(name).toLowerCase().indexOf(String(q).trim().toLowerCase())>=0&&
+     String(q).trim().length>2)score+=70;
+  toks.forEach(function(tok){
+    var best=0;
+    if(nameSet[tok])best=50;
+    else if(tok.length>=3&&nameList.some(function(w){
+      return w.indexOf(tok)===0;}))best=38;
+    else if(kwSet[tok])best=34;
+    else if(catSet[tok])best=26;
+    if(best<34){
+      (SYNONYMS[tok]||"").split(/\s+/).forEach(function(syn){
+        syn=normTok(syn);if(!syn)return;
+        if(nameSet[syn])best=Math.max(best,30);
+        else if(kwSet[syn])best=Math.max(best,24);
+        else if(catSet[syn])best=Math.max(best,18);
+      });
+    }
+    score+=best;
+    if(best>0)matched++;
+  });
+  if(toks.length>1&&matched===toks.length)score+=25;
+  if(toks.length>1&&matched===0)score=0;
+  return score;
+}
+function scoreDef(def,cat,q){
+  return scoreText(def.name,cat,
+    (def.kw||"")+" "+(PREBUILT_KW[def.name]||"")+" "+(def.desc||""),q);
+}
+function scorePart(def,q){
+  return scoreText(def.label,def.cat,
+    def.type.replace(/-/g," ")+" "+(PART_KW[def.type]||""),q);
+}
+function scoreTool(tool,q){
+  return scoreText(tool.name,tool.cat,tool.kw+" "+tool.desc,q);
+}
+function searchBuilds(q){
+  return allPrebuilts().map(function(e){
+    return{def:e.def,cat:e.cat,score:scoreDef(e.def,e.cat,q)};
+  }).filter(function(e){return e.score>=24;})
+    .sort(function(a,b){return b.score-a.score;});
+}
+function searchParts(q){
+  return PART_DEFS.map(function(d){return PART_MAP[d[0]];})
+    .map(function(def){return{def:def,score:scorePart(def,q)};})
+    .filter(function(e){return e.score>=24;})
+    .sort(function(a,b){return b.score-a.score;});
+}
+function searchTools(q){
+  return SEARCH_TOOLS.map(function(t){
+    return{tool:t,score:scoreTool(t,q)};})
+    .filter(function(e){return e.score>=24;})
+    .sort(function(a,b){return b.score-a.score;});
 }
 function editDistance(a,b){
   var m=a.length,n=b.length,prev=[],cur=[],i,j;
@@ -6464,33 +7076,65 @@ function editDistance(a,b){
   }
   return prev[n];
 }
-function scoreDef(def,cat,q){
-  var name=def.name.toLowerCase(),text=defSearchText(def,cat),score=0;
-  if(name===q)score+=200;
-  if(name.indexOf(q)>=0)score+=100;
-  q.split(/\s+/).forEach(function(tok){
-    if(!tok)return;
-    if(name.split(/[^a-z0-9]+/).some(function(w){
-      return w.indexOf(tok)===0;}))score+=45;
-    else if(name.indexOf(tok)>=0)score+=35;
-    else if((def.kw||"").toLowerCase().indexOf(tok)>=0)score+=30;
-    else if(text.indexOf(tok)>=0)score+=15;
+function closestDist(q,words){
+  var best=1e9;
+  queryTokens(q).forEach(function(tok){
+    words.forEach(function(w){
+      if(w)best=Math.min(best,editDistance(tok,w));
+    });
+    (SYNONYMS[tok]||"").split(/\s+/).forEach(function(syn){
+      words.forEach(function(w){
+        if(w)best=Math.min(best,editDistance(normTok(syn),w)+1);
+      });
+    });
   });
-  return score;
+  return best;
 }
 function closestDefs(q,count){
   return allPrebuilts().map(function(e){
-    var best=1e9;
-    e.def.name.toLowerCase().split(/[^a-z0-9]+/).forEach(function(w){
-      if(w)best=Math.min(best,editDistance(q,w));
-    });
-    (e.def.kw||"").toLowerCase().split(/\s+/).forEach(function(w){
-      if(w)best=Math.min(best,editDistance(q,w)+1);
-    });
-    return{def:e.def,cat:e.cat,dist:best,score:scoreDef(e.def,e.cat,q)};
-  }).sort(function(a,b){
-    return b.score-a.score||a.dist-b.dist;
-  }).slice(0,count);
+    var words=Object.keys(tokSet(e.def.name+" "+(e.def.kw||"")+" "+
+      (PREBUILT_KW[e.def.name]||"")));
+    return{def:e.def,cat:e.cat,dist:closestDist(q,words),
+      score:scoreDef(e.def,e.cat,q)};
+  }).sort(function(a,b){return b.score-a.score||a.dist-b.dist;})
+    .slice(0,count);
+}
+function closestParts(q,count){
+  return PART_DEFS.map(function(d){return PART_MAP[d[0]];})
+    .map(function(def){
+      var words=Object.keys(tokSet(def.label+" "+(PART_KW[def.type]||"")));
+      return{def:def,dist:closestDist(q,words),score:scorePart(def,q)};
+    }).sort(function(a,b){return b.score-a.score||a.dist-b.dist;})
+    .slice(0,count);
+}
+function partResultButton(def){
+  var b=document.createElement("button");
+  b.className="tool"+(def.neg?" neg":"");
+  b.innerHTML='<svg viewBox="0 0 24 24">'+(ICONS[def.icon]||ICONS.box)+
+    '</svg><b></b><small></small>';
+  b.querySelector("b").textContent=def.label;
+  b.querySelector("small").textContent=def.neg?"cuts a hole":def.cat;
+  b.setAttribute("aria-label","Add part "+def.label+
+    (def.neg?" (cuts a hole)":""));
+  b.addEventListener("click",function(){addPart(def.type);});
+  return b;
+}
+function toolResultCard(tool){
+  var card=document.createElement("div");
+  card.className="pb-card";card.tabIndex=0;card.setAttribute("role","button");
+  card.setAttribute("aria-label","Open "+tool.name);
+  card.innerHTML='<span class="pb-ic" style="background:#26221f">'+
+    '<svg viewBox="0 0 24 24">'+(ICONS[tool.icon]||ICONS.box)+'</svg></span>'+
+    '<span class="pb-cat"></span><b></b><span></span>';
+  card.querySelector(".pb-cat").textContent=tool.cat;
+  card.querySelector("b").textContent=tool.name;
+  var spans=card.querySelectorAll("span");
+  spans[spans.length-1].textContent=tool.desc;
+  card.addEventListener("click",function(){tool.go();});
+  card.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();tool.go();}
+  });
+  return card;
 }
 /* Resin/time estimates per pre-built, computed from the shipped
    geometry (modeled volume + supports, Mars 2 Pro at 0.05 mm). */
@@ -6546,21 +7190,44 @@ function renderPrebuiltsInner(){
     return;
   }
   var q=libQuery;
-  var matches=allPrebuilts().map(function(e){
-    return{def:e.def,cat:e.cat,score:scoreDef(e.def,e.cat,q)};
-  }).filter(function(e){return e.score>=30;})
-    .sort(function(a,b){return b.score-a.score;});
-  if(matches.length){
+  var builds=searchBuilds(q),parts=searchParts(q),tools=searchTools(q);
+  function sectionHead(text){
+    var h=document.createElement("p");h.className="search-sec";
+    h.textContent=text;wrap.appendChild(h);
+  }
+  if(builds.length||parts.length||tools.length){
     var head=document.createElement("p");
     head.className="sub";head.style.marginTop="11px";
-    head.innerHTML="<b>"+matches.length+" build"+
-      (matches.length===1?"":"s")+"</b> match your search. "+
-      "Matching parts are in the Add a part drawer.";
+    head.innerHTML="<b>"+(builds.length+parts.length+tools.length)+
+      " result"+(builds.length+parts.length+tools.length===1?"":"s")+
+      "</b> for “"+q+"” — builds, parts and tools, all here. "+
+      "Tap a build to load it, a part to add it.";
     wrap.appendChild(head);
-    var grid=document.createElement("div");grid.className="pb-grid";
-    matches.forEach(function(e){
-      grid.appendChild(prebuiltCard(e.def,e.cat));});
-    wrap.appendChild(grid);
+    if(tools.length){
+      sectionHead("Tools & designers");
+      var tgrid=document.createElement("div");tgrid.className="pb-grid";
+      tools.forEach(function(e){tgrid.appendChild(toolResultCard(e.tool));});
+      wrap.appendChild(tgrid);
+    }
+    if(builds.length){
+      sectionHead("Pre-built — tap to load");
+      var grid=document.createElement("div");grid.className="pb-grid";
+      builds.forEach(function(e){grid.appendChild(prebuiltCard(e.def,e.cat));});
+      wrap.appendChild(grid);
+    }
+    if(parts.length){
+      sectionHead("Parts — tap to add ("+parts.length+")");
+      var pgrid=document.createElement("div");pgrid.className="tools";
+      parts.slice(0,24).forEach(function(e){
+        pgrid.appendChild(partResultButton(e.def));});
+      wrap.appendChild(pgrid);
+      if(parts.length>24){
+        var more=document.createElement("p");more.className="note";
+        more.textContent="+"+(parts.length-24)+" more parts match — "+
+          "they're all in the Add a part drawer, filtered the same way.";
+        wrap.appendChild(more);
+      }
+    }
     return;
   }
   var empty=document.createElement("div");
@@ -6568,10 +7235,10 @@ function renderPrebuiltsInner(){
   var title=document.createElement("b");
   title.textContent="“"+q+"” isn't in the library yet";
   var msg=document.createElement("p");
-  msg.textContent="No dead end though — here are the closest builds, "+
-    "or draw your own and turn it into a part.";
+  msg.textContent="No dead end though — here are the closest builds "+
+    "and parts, or draw your own and turn it into a part.";
   var chips=document.createElement("div");chips.className="chip-row";
-  ["dragon","rhino","spinner","clicker","cat","dice"].forEach(function(w){
+  ["dragon","holder","ring","chess","transparent","box"].forEach(function(w){
     var chip=document.createElement("button");
     chip.className="chip";chip.textContent=w;
     chip.addEventListener("click",function(){
@@ -6582,49 +7249,59 @@ function renderPrebuiltsInner(){
   });
   var drawChip=document.createElement("button");
   drawChip.className="chip";drawChip.textContent="Draw it myself";
-  drawChip.addEventListener("click",function(){openDrawer("draw");});
+  drawChip.addEventListener("click",function(){openDrawer("draw",true);});
   chips.appendChild(drawChip);
   empty.appendChild(title);empty.appendChild(msg);empty.appendChild(chips);
   wrap.appendChild(empty);
-  var closeHead=document.createElement("p");
-  closeHead.className="sub";
-  closeHead.innerHTML="<b>Closest matches</b>";
-  wrap.appendChild(closeHead);
+  sectionHead("Closest builds");
   var cgrid=document.createElement("div");cgrid.className="pb-grid";
   closestDefs(q,4).forEach(function(e){
     cgrid.appendChild(prebuiltCard(e.def,e.cat));});
   wrap.appendChild(cgrid);
+  sectionHead("Closest parts — tap to add");
+  var cpgrid=document.createElement("div");cpgrid.className="tools";
+  closestParts(q,8).forEach(function(e){
+    cpgrid.appendChild(partResultButton(e.def));});
+  wrap.appendChild(cpgrid);
 }
 function updateSearchMeta(){
   var meta=$("libSearchMeta");if(!meta)return;
   if(!libQuery){
-    meta.textContent=allPrebuilts().length+" pre-built toys & items, "+
-      PART_DEFS.length+" parts. Everything here is made to actually "+
-      "work in resin.";
+    meta.textContent="One search for everything — "+
+      allPrebuilts().length+" pre-builts, "+PART_DEFS.length+
+      " parts, chess, animals, desk stuff. Plain words work: "+
+      "“holder”, “box”, “stand”, “transparent”.";
     return;
   }
-  var builds=allPrebuilts().filter(function(e){
-    return scoreDef(e.def,e.cat,libQuery)>=30;}).length;
-  var parts=PART_DEFS.filter(function(d){
-    return (d[1]+" "+d[2]+" "+d[0]).toLowerCase().indexOf(libQuery)>=0;
-  }).length;
+  var builds=searchBuilds(libQuery).length;
+  var parts=searchParts(libQuery).length;
+  var tools=searchTools(libQuery).length;
   meta.textContent="";
-  var b1=document.createElement("b");
-  b1.textContent=builds+" build"+(builds===1?"":"s");
-  var b2=document.createElement("b");
-  b2.textContent=parts+" part"+(parts===1?"":"s");
-  meta.appendChild(b1);
-  meta.appendChild(document.createTextNode(" and "));
-  meta.appendChild(b2);
-  meta.appendChild(document.createTextNode(" match “"+libQuery+"”"+
-    (parts?" — parts are in the Add a part drawer.":".")));
+  function addCount(n,label){
+    var b=document.createElement("b");
+    b.textContent=n+" "+label+(n===1?"":"s");
+    meta.appendChild(b);
+  }
+  if(builds||parts||tools){
+    addCount(builds,"build");
+    meta.appendChild(document.createTextNode(", "));
+    addCount(parts,"part");
+    if(tools){
+      meta.appendChild(document.createTextNode(", "));
+      addCount(tools,"tool");
+    }
+    meta.appendChild(document.createTextNode(
+      " match “"+libQuery+"” — all in the results below."));
+  }else{
+    meta.appendChild(document.createTextNode(
+      "Nothing exact for “"+libQuery+"” — closest matches below."));
+  }
 }
 $("libSearch").addEventListener("input",function(e){
   libQuery=e.target.value.trim().toLowerCase();
   $("libSearchClear").classList.toggle("show",!!libQuery);
-  /* the same search filters the parts picker */
+  /* the same one search also filters the parts picker drawer */
   pickerQuery=libQuery;
-  var ps=$("partSearch");if(ps)ps.value=e.target.value;
   renderPicker();
   if(libQuery){
     /* open the pre-built drawer in place, without yanking the scroll */
@@ -7017,7 +7694,9 @@ function buildPartsListInner(){
   var wrap=$("partsList");wrap.innerHTML="";
   var psub=$("partsDrawerSub");
   if(psub)psub.textContent=state.parts.length
-    ?state.parts.length+" part"+(state.parts.length===1?"":"s")+" — tap to tweak · ◉ hide · 🔒 lock"
+    ?state.parts.length+" part"+(state.parts.length===1?"":"s")+
+      (multiSel.length?" · "+multiSel.length+" in mass selection":"")+
+      " — tap to tweak · ＋ mass · ◉ hide · 🔒 lock"
     :"Nothing on the plate";
   if(!state.parts.length){
     wrap.innerHTML='<div class="no-parts">No parts yet. Load a pre-built or add a part.</div>';return;
@@ -7031,13 +7710,30 @@ function buildPartsListInner(){
     b.innerHTML='<span class="dot'+(isNeg(p)?" neg":"")+'"></span>'+
       '<span class="nm"></span><span class="tp'+(isNeg(p)?" cut":"")+'">'+
       (isNeg(p)?"cuts":"")+'</span>';
-    if(!isNeg(p))
-      b.querySelector(".dot").style.background=
+    if(!isNeg(p)){
+      var dot=b.querySelector(".dot");
+      dot.style.background=
         /^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:"#888888";
-    if(!isNeg(p))b.querySelector(".tp").textContent=def.label;
+      if(partOpacity(p)<.999)
+        dot.style.opacity=String(Math.max(.22,partOpacity(p)));
+    }
+    if(!isNeg(p))b.querySelector(".tp").textContent=def.label+
+      (partOpacity(p)<.999
+        ?" · glass "+Math.round(partOpacity(p)*100)+"%":"");
     b.querySelector(".nm").textContent=p.name;
-    b.title="Click to select · right-click or double-tap for options";
+    b.title="Click to select · double-tap to add/remove from mass selection · right-click for options";
     var tools=document.createElement("span");tools.className="row-tools";
+    var tog=document.createElement("button");
+    var inMass=multiSel.indexOf(p.id)>=0;
+    tog.textContent=inMass?"✓":"＋";
+    tog.className=inMass?"on":"";
+    tog.title=inMass?"In the mass selection — tap to remove"
+      :"Add to mass selection";
+    tog.setAttribute("aria-label",tog.title+" ("+p.name+")");
+    tog.setAttribute("aria-pressed",inMass?"true":"false");
+    tog.addEventListener("click",function(e){
+      e.stopPropagation();toggleSelect(p);});
+    tools.appendChild(tog);
     var eye=document.createElement("button");
     eye.textContent=p.hidden?"◌":"◉";
     eye.className=p.hidden?"on":"";
@@ -7072,14 +7768,14 @@ function buildPartsListInner(){
     });
     b.addEventListener("dblclick",function(e){
       if(e.pointerType&&e.pointerType!=="mouse")return;
-      select(p.id);openPartMenu(p,e.clientX,e.clientY);
+      toggleSelect(p);
     });
     var rowTap=null;
     b.addEventListener("pointerup",function(e){
       if(e.pointerType==="mouse")return;
       var now=e.timeStamp;
       if(rowTap&&now-rowTap.t<500&&Math.hypot(e.clientX-rowTap.x,e.clientY-rowTap.y)<48){
-        rowTap=null;select(p.id);openPartMenu(p,e.clientX,e.clientY);
+        rowTap=null;toggleSelect(p);
       }else rowTap={t:now,x:e.clientX,y:e.clientY};
     });
     wrap.appendChild(b);
@@ -7124,7 +7820,7 @@ function insertCopy(src,at){
 }
 function copyPart(p,silent){
   clipboard={kind:"part",data:clonePartData(p),fromId:p.id,label:p.name};
-  if(!silent)toast("Copied "+p.name+" — right-click or double-tap to paste it.");
+  if(!silent)toast("Copied "+p.name+" — right-click or long-press to paste it.");
 }
 function clipboardLabel(){
   if(!clipboard)return "";
@@ -7147,8 +7843,10 @@ function copyParts(parts,label){
   if(!parts.length){toast("Nothing to copy yet — add a part first.");return;}
   clipboard={kind:"group",parts:parts.map(clonePartData),
     label:label||(parts.length+" parts")};
-  toast("Copied "+clipboard.label+" ("+parts.length+" parts) — "+
-    "right-click or double-tap to paste the whole thing.");
+  if(typeof updateCadBar==="function")updateCadBar();
+  toast("Copy mass done — "+parts.length+" parts with their layout. "+
+    "Tap Paste mass in the bottom bar (or right-click → Paste mass) "+
+    "to drop them back in together.");
 }
 function copyAll(){
   if(!state.parts.length){
@@ -7157,14 +7855,163 @@ function copyAll(){
   clipboard={kind:"project",designName:name,
     parts:state.parts.map(clonePartData),
     label:"whole project “"+name+"”"};
+  if(typeof updateCadBar==="function")updateCadBar();
   toast("Copied whole project “"+name+"” — all "+
     clipboard.parts.length+" part"+
     (clipboard.parts.length===1?"":"s")+
-    ", not just the clicked one. Right-click or double-tap and "+
+    ", not just the clicked one. Right-click or long-press and "+
     "Paste to drop the whole project back in.");
 }
 function selectedGroup(){
   return state.parts.filter(function(p){return multiSel.indexOf(p.id)>=0;});
+}
+
+/* ================= multi-select (mass selection) =================
+   Drag a box over parts (Select many pill, or Shift+drag), double-tap
+   a part to add/remove it, Shift+click too. The mass then moves,
+   flips, shrinks, copies/pastes (layout kept) and deletes together —
+   buttons live in the bottom bar whenever a mass is selected. */
+var boxSelectMode=false,marqueeDrag=null;
+function massCount(){return selectedGroup().length;}
+function setMassSelection(ids,primaryId,quiet){
+  var seen={},clean=[];
+  (ids||[]).forEach(function(id){
+    if(!seen[id]&&state.parts.some(function(q){return q.id===id;})){
+      seen[id]=1;clean.push(id);}
+  });
+  multiSel=clean;
+  if(primaryId&&clean.indexOf(primaryId)>=0)state.sel=primaryId;
+  else if(clean.length&&clean.indexOf(state.sel)<0)
+    state.sel=clean[clean.length-1];
+  preserveSideScroll(function(){rebuild();buildPartsList();buildEditor();});
+  if(!quiet&&clean.length)
+    toast(clean.length+" selected — drag any of them to move the mass, "+
+      "or use Copy mass / Flip / Shrink in the bottom bar.");
+}
+function toggleSelect(p,seedIds){
+  if(!p)return;
+  var ids=multiSel.slice();
+  if(!ids.length&&seedIds&&seedIds.length)ids=seedIds.slice();
+  var at=ids.indexOf(p.id);
+  if(at>=0){
+    ids.splice(at,1);
+    if(!ids.length){
+      multiSel=[];state.sel=p.id;
+      preserveSideScroll(function(){
+        rebuild();buildPartsList();buildEditor();});
+      toast("Removed "+p.name+" — mass selection cleared. "+
+        "Double-tap parts to start a new one.");
+      return;
+    }
+    setMassSelection(ids,state.sel===p.id?ids[ids.length-1]:state.sel,true);
+    toast("Removed "+p.name+" — "+ids.length+" still selected.");
+  }else{
+    ids.push(p.id);
+    setMassSelection(ids,p.id,true);
+    toast("Added "+p.name+" — "+ids.length+" selected"+
+      (ids.length===1?". Double-tap more parts to add them, or drag a "+
+        "box with Select many.":" — drag any of them to move the mass."));
+  }
+}
+function clearSelection(quiet){
+  if(!multiSel.length&&!boxSelectMode)return;
+  multiSel=[];
+  if(boxSelectMode)setBoxSelectMode(false,true);
+  preserveSideScroll(function(){rebuild();buildPartsList();buildEditor();});
+  if(!quiet)toast("Selection cleared.");
+}
+function copyMass(){
+  var group=selectedGroup();
+  if(!group.length){toast("Select some parts first — drag a box with Select many, or double-tap parts.");return;}
+  copyParts(group,"mass selection");
+}
+function pasteMass(){
+  if(!clipboard||(clipboard.kind!=="group"&&clipboard.kind!=="project")){
+    toast("Nothing mass-copied yet — select parts and tap Copy mass first.");
+    return;
+  }
+  pastePart(null);
+}
+function deleteMass(){
+  var group=selectedGroup();
+  if(group.length>1){deleteSelected();return;}
+  if(group.length===1){var p=group[0];multiSel=[];deletePart(p);return;}
+  var p2=selPart();if(p2)deletePart(p2);
+}
+function setBoxSelectMode(on,quiet){
+  boxSelectMode=!!on;
+  var pill=$("vpSelectMany");
+  if(pill){
+    pill.classList.toggle("on",boxSelectMode);
+    pill.setAttribute("aria-pressed",boxSelectMode?"true":"false");
+    pill.textContent=boxSelectMode?"Selecting… tap to stop":"Select many";
+  }
+  canvas.style.cursor=boxSelectMode?"crosshair":"grab";
+  if(!quiet)toast(boxSelectMode
+    ?"Select many on — drag a box over parts, or tap parts to add/remove them. Tap the pill again to move/orbit."
+    :"Select many off — drag parts to move them, drag empty space to orbit.");
+}
+function marqueePartsIn(rect){
+  var vp=canvas.parentElement,vw=vp.clientWidth,vh=vp.clientHeight,out=[];
+  state.parts.forEach(function(p){
+    if(p.hidden)return;
+    var box=partBoxes[p.id];if(!box)return;
+    var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9,behind=false;
+    [box.min.x,box.max.x].forEach(function(x){
+      [box.min.y,box.max.y].forEach(function(y){
+        [box.min.z,box.max.z].forEach(function(z){
+          var pt=projectToView(new THREE.Vector3(x,y,z),vw,vh);
+          if(pt.behind)behind=true;
+          minX=Math.min(minX,pt.x);maxX=Math.max(maxX,pt.x);
+          minY=Math.min(minY,pt.y);maxY=Math.max(maxY,pt.y);
+        });
+      });
+    });
+    if(behind)return;
+    if(maxX>=rect.x0&&minX<=rect.x1&&maxY>=rect.y0&&minY<=rect.y1)
+      out.push(p.id);
+  });
+  return out;
+}
+function paintMarquee(){
+  var el=$("marquee");if(!el||!marqueeDrag)return;
+  var r=marqueeDrag.rect;
+  el.hidden=false;
+  el.style.left=r.x0+"px";el.style.top=r.y0+"px";
+  el.style.width=Math.max(0,r.x1-r.x0)+"px";
+  el.style.height=Math.max(0,r.y1-r.y0)+"px";
+  var n=marqueeDrag.ids.length;
+  $("marqueeCount").textContent=n+" selected";
+}
+function endMarquee(e,cancelled){
+  if(!marqueeDrag||e.pointerId!==marqueeDrag.pointerId)return false;
+  var m=marqueeDrag;marqueeDrag=null;
+  $("marquee").hidden=true;
+  controls.enabled=true;
+  canvas.style.cursor=boxSelectMode?"crosshair":"grab";
+  if(cancelled)return true;
+  var moved=Math.hypot(e.clientX-m.startClientX,e.clientY-m.startClientY);
+  if(moved<7){
+    /* a tap in Select-many mode toggles the part under the finger */
+    var hit=castAt(e);
+    var p=hit?state.parts.find(function(q){
+      return q.id===hit.object.userData.partId;}):null;
+    if(p)toggleSelect(p);
+    else if(boxSelectMode)
+      toast("Drag a box over parts to select them, or tap a part to add/remove it.");
+    return true;
+  }
+  var ids=m.additive
+    ?multiSel.concat(m.ids.filter(function(id){
+        return multiSel.indexOf(id)<0;}))
+    :m.ids;
+  if(!ids.length){
+    if(!m.additive)clearSelection(true);
+    toast("Nothing in that box — drag over the parts themselves.");
+    return true;
+  }
+  setMassSelection(ids,ids[ids.length-1]);
+  return true;
 }
 function selectAll(){
   if(!state.parts.length){toast("Nothing to select yet.");return;}
@@ -7172,7 +8019,7 @@ function selectAll(){
   if(!selectedGroup().some(function(p){return p.id===state.sel;}))
     state.sel=state.parts[0].id;
   preserveSideScroll(function(){rebuild();buildPartsList();buildEditor();});
-  toast("Selected all "+state.parts.length+" parts — right-click to copy, flip or delete them together.");
+  toast("Selected all "+state.parts.length+" parts — Copy mass, flip, shrink or delete them together from the bottom bar.");
 }
 function deleteSelected(){
   var group=selectedGroup();
@@ -7182,7 +8029,7 @@ function deleteSelected(){
     toast(locked.length+" locked part"+(locked.length>1?"s":"")+
       " — unlock in Parts to delete the selection.");return true;
   }
-  snapshot("Delete "+group.length+" parts");
+  snapshot("Delete mass ("+group.length+" parts)");
   var ids={};group.forEach(function(p){ids[p.id]=1;});
   state.parts.forEach(function(q){
     if(ids[q.hostId])q.hostId=null;
@@ -7285,7 +8132,7 @@ function deletePart(p){
 function cutPart(p){
   if(p.locked){toast(p.name+" is locked — unlock it in Parts first.");return;}
   copyPart(p,true);snapshot("Cut "+p.name);removePart(p);
-  toast("Cut "+p.name+" — right-click or double-tap to paste it.");
+  toast("Cut "+p.name+" — right-click or long-press to paste it.");
 }
 function centerPart(p){snapshot();p.x=0;p.z=0;rebuild();buildEditor();}
 function dropPart(p){
@@ -7461,7 +8308,8 @@ var CTX_ICONS={
   view:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   clear:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
   selectAll:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke-dasharray="4 3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
-  scale:'<path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/>'
+  scale:'<path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/>',
+  glass:'<path d="M12 3.5c3 4 6 7.3 6 10.5a6 6 0 1 1-12 0C6 10.8 9 7.5 12 3.5Z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>'
 };
 var ctxMenu=$("ctxMenu"),ctxOpenedAt=0,ctxOpenedPos=null;
 function ctxHead(title,sub){
@@ -7523,8 +8371,17 @@ function openPartMenu(p,x,y){
   var group=selectedGroup();
   var inGroup=group.length>1&&group.some(function(q){return q.id===p.id;});
   if(inGroup)
-    ctxItem("Copy selected ("+group.length+" parts)","copy",
-      {key:MOD+"C",action:function(){copyParts(group,"the selected parts");}});
+    ctxItem("Copy mass ("+group.length+" parts)","copy",
+      {key:MOD+"C",action:function(){copyMass();}});
+  if(clipboard&&(clipboard.kind==="group"||clipboard.kind==="project"))
+    ctxItem("Paste mass ("+clipboard.parts.length+" parts, same layout)",
+      "paste",{key:MOD+"V",action:function(){pasteMass();}});
+  if(multiSel.length)
+    ctxItem("Clear selection ("+multiSel.length+" selected)","clear",
+      {action:function(){clearSelection();}});
+  ctxItem(boxSelectMode?"Stop selecting (drag box off)"
+      :"Select many — drag a box…","selectAll",
+    {action:function(){setBoxSelectMode(!boxSelectMode);}});
   ctxItem("Copy this part","copy",{key:inGroup?"":MOD+"C",
     action:function(){copyPart(p);}});
   ctxItem("Copy whole project ("+state.parts.length+" part"+
@@ -7541,6 +8398,13 @@ function openPartMenu(p,x,y){
   ctxItem("Shrink / grow whole project…","scale",
     {disabled:state.parts.length<2,
      action:function(){openScaleEditor("project");}});
+  if(!isNeg(p))
+    ctxItem(inGroup?"Make selected transparent…":"Make transparent / clear…",
+      "glass",{action:function(){
+        openGlassEditor(inGroup?"group":"part");}});
+  ctxItem("Make whole project transparent…","glass",
+    {disabled:state.parts.length<2,
+     action:function(){openGlassEditor("project");}});
   ctxSep();
   ctxItem("Rename","rename",{action:function(){renamePart(p);}});
   if(attached){
@@ -7556,11 +8420,11 @@ function openPartMenu(p,x,y){
   }
   if(inGroup){
     ctxItem("Flip selected left-right","flipLR",
-      {action:function(){flipParts(group,"lr","the selected parts");}});
+      {action:function(){flipParts(group,"lr","the mass selection");}});
     ctxItem("Flip selected front-back","flipFB",
-      {action:function(){flipParts(group,"fb","the selected parts");}});
+      {action:function(){flipParts(group,"fb","the mass selection");}});
     ctxItem("Flip selected over","flipOver",
-      {action:function(){flipParts(group,"over","the selected parts");}});
+      {action:function(){flipParts(group,"over","the mass selection");}});
   }
   ctxItem("Flip left-right","flipLR",{action:function(){flipPart(p,"lr");}});
   ctxItem("Flip front-back","flipFB",{action:function(){flipPart(p,"fb");}});
@@ -7610,7 +8474,7 @@ function openPartMenu(p,x,y){
   }
   ctxSep();
   if(inGroup)
-    ctxItem("Delete selected ("+group.length+" parts)","trash",
+    ctxItem("Delete mass ("+group.length+" parts)","trash",
       {key:"Del",danger:true,action:function(){deleteSelected();}});
   ctxItem("Delete part","trash",{key:inGroup?"":"Del",danger:true,
     action:function(){deletePart(p);}});
@@ -7628,9 +8492,22 @@ function openPlateMenu(point,x,y){
     {disabled:!state.parts.length,action:function(){copyAll();}});
   ctxItem("Select all","selectAll",{key:MOD+"A",
     disabled:!state.parts.length,action:function(){selectAll();}});
+  ctxItem(boxSelectMode?"Stop selecting (drag box off)"
+      :"Select many — drag a box…","selectAll",
+    {disabled:!state.parts.length,
+     action:function(){setBoxSelectMode(!boxSelectMode);}});
+  if(clipboard&&(clipboard.kind==="group"||clipboard.kind==="project"))
+    ctxItem("Paste mass ("+clipboard.parts.length+" parts, same layout)",
+      "paste",{key:MOD+"V",action:function(){pasteMass();}});
+  if(multiSel.length)
+    ctxItem("Clear selection ("+multiSel.length+" selected)","clear",
+      {action:function(){clearSelection();}});
   ctxItem("Shrink / grow whole project…","scale",
     {disabled:!state.parts.length,
      action:function(){openScaleEditor("project");}});
+  ctxItem("Make whole project transparent…","glass",
+    {disabled:!state.parts.length,
+     action:function(){openGlassEditor("project");}});
   ctxItem(pasteLabel(true),"paste",
     {key:MOD+"V",disabled:!clipboard,action:function(){pastePart(point);}});
   ctxSep();
@@ -7751,14 +8628,17 @@ function buildEditorInner(){
   var groupN=(typeof multiSel!=="undefined")?selectedGroup().length:0;
   if(esub)esub.textContent=groupN>1
     ?groupN+" parts selected — editing "+(p?p.name:"")
-    :p?p.name+" — shrink/grow, size, color"
+    :p?p.name+" — size, transparent, color"
     :"Tap a part to tweak it";
   updateStretchUI();
   if(!p){
     $("editorSub").textContent=state.parts.length
-      ?"Nothing selected — you can still shrink or grow the whole project evenly below, or click a part in 3D."
+      ?"Nothing selected — you can still shrink/grow or make the whole project transparent below, or click a part in 3D."
       :"Nothing selected. Add a part or click one in 3D.";
-    if(state.parts.length)wrap.appendChild(buildScaleCard());
+    if(state.parts.length){
+      wrap.appendChild(buildScaleCard());
+      wrap.appendChild(buildGlassCard());
+    }
     return;
   }
   var def=PART_MAP[p.type]||{label:p.type};
@@ -7779,6 +8659,7 @@ function buildEditorInner(){
   }
 
   wrap.appendChild(buildScaleCard());
+  wrap.appendChild(buildGlassCard());
 
   var nameField=document.createElement("div");nameField.className="field";
   nameField.innerHTML='<label>Part name — click to rename</label>';
@@ -8001,7 +8882,7 @@ function buildEditorInner(){
     b.setAttribute("aria-label","Flip "+FLIP_DEFS[pr[0]].label+
       (groupN>1?" (selected parts)":""));
     b.addEventListener("click",function(){
-      if(groupN>1)flipParts(selectedGroup(),pr[0],"the selected parts");
+      if(groupN>1)flipParts(selectedGroup(),pr[0],"the mass selection");
       else flipPart(p,pr[0]);
     });
     flipRow.appendChild(b);
@@ -8022,7 +8903,8 @@ function buildEditorInner(){
   }
 
   if(!isNeg(p)){
-    groupLabel(wrap,"Color");
+    groupLabel(wrap,partOpacity(p)<.999
+      ?"Color — tint (stays see-through)":"Color");
     var sw=document.createElement("div");sw.className="swatches";
     SWATCHES.forEach(function(col){
       var b=document.createElement("button");b.className="swatch"+(col===p.color?" sel":"");
@@ -8211,19 +9093,50 @@ function dragPlanePoint(e,lift){
   var pt=new THREE.Vector3();
   return ray.ray.intersectPlane(plane,pt)?pt:null;
 }
-var downInfo=null,lastTap=null,lastHover=0;
+var downInfo=null,lastTap=null,lastHover=0,pendingSingle=null;
 canvas.parentElement.addEventListener("pointerdown",function(e){
   if(e.target!==canvas)return;
   if(e.button!==0||e.ctrlKey)return; /* right / ctrl click = menu, handled below */
   if(typeof sections!=="undefined"&&sections.active)return;
-  if(downInfo){downInfo.multi=true;return;} /* second finger: pinch, not a tap/drag */
+  if(downInfo){downInfo.multi=true;
+    if(marqueeDrag)endMarquee({pointerId:marqueeDrag.pointerId,
+      clientX:e.clientX,clientY:e.clientY},true);
+    return;} /* second finger: pinch, not a tap/drag */
   downInfo={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,
-            type:e.pointerType,multi:false};
-  if(drag)return;
+            type:e.pointerType,multi:false,longPressed:false};
+  if(drag||marqueeDrag)return;
+  /* Select-many mode (or Shift+drag with a mouse): drag a box over
+     parts instead of orbiting / moving one part */
+  if(boxSelectMode||(e.shiftKey&&e.pointerType==="mouse")){
+    var vpRect=canvas.parentElement.getBoundingClientRect();
+    marqueeDrag={pointerId:e.pointerId,
+      startClientX:e.clientX,startClientY:e.clientY,
+      x0:e.clientX-vpRect.left,y0:e.clientY-vpRect.top,
+      rect:{x0:e.clientX-vpRect.left,y0:e.clientY-vpRect.top,
+            x1:e.clientX-vpRect.left,y1:e.clientY-vpRect.top},
+      ids:[],additive:!!e.shiftKey,raf:0};
+    controls.enabled=false;
+    try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+    paintMarquee();
+    e.preventDefault();
+    return;
+  }
   var hit=castAt(e);
   if(!hit)return; /* empty space: OrbitControls orbits / pinches */
   var p=state.parts.find(function(q){return q.id===hit.object.userData.partId;});
   if(!p)return;
+  /* long-press (touch/pen) opens the menu now that double-tap toggles
+     mass selection; right-click still opens it with a mouse */
+  if(e.pointerType!=="mouse"){
+    var lpId=e.pointerId,lpX=e.clientX,lpY=e.clientY;
+    setTimeout(function(){
+      if(downInfo&&downInfo.id===lpId&&!downInfo.multi&&
+         !(drag&&drag.moved)&&!marqueeDrag){
+        downInfo.longPressed=true;
+        openMenuAt(lpX,lpY);
+      }
+    },560);
+  }
   if(typeof cadState!=="undefined"&&(cadState.measureArm||cadState.boolArm)){
     if(cadState.measureArm){select(p.id);measureTap(p);}
     else{
@@ -8235,15 +9148,48 @@ canvas.parentElement.addEventListener("pointerdown",function(e){
     e.preventDefault();
     return;
   }
-  if(state.sel!==p.id)select(p.id);
+  /* mass-aware grab: grabbing a selected part keeps the mass (drag
+     moves them all); grabbing an unselected part while a mass / a
+     previous part exists waits a beat — a second tap adds it to the
+     mass instead of throwing the selection away */
+  var inMass=multiSel.indexOf(p.id)>=0;
+  var prevSel=state.sel,prevMulti=multiSel.slice();
+  downInfo.partId=p.id;downInfo.prevSel=prevSel;downInfo.prevMulti=prevMulti;
+  if(inMass){
+    if(state.sel!==p.id){
+      state.sel=p.id;
+      preserveSideScroll(function(){
+        rebuild();buildPartsList();buildEditor();});
+    }
+  }else if(multiSel.length||(prevSel&&prevSel!==p.id)){
+    state.sel=p.id;
+    preserveSideScroll(function(){
+      rebuild();buildPartsList();buildEditor();});
+    pendingSingle={partId:p.id,prevSel:prevSel,prevMulti:prevMulti,
+      timer:null};
+  }else if(state.sel!==p.id)select(p.id);
   if(p.locked){
     toast(p.name+" is locked — unlock it in Parts to move it.");
     return;
   }
   var box=partBoxes[p.id];
   var pt=dragPlanePoint(e,p.lift);
-  var followers0=computeFollowers(p);
+  var groupParts=inMass?selectedGroup().filter(function(q){
+    return q.id!==p.id&&!q.locked;}).map(function(q){
+      return{part:q,x:q.x,z:q.z,lift:q.lift};}):[];
+  var groupIds={};groupParts.forEach(function(g){groupIds[g.part.id]=1;});
+  groupIds[p.id]=1;
+  var followers0=computeFollowers(p).filter(function(f){
+    return !groupIds[f.part.id];});
+  groupParts.forEach(function(g){
+    computeFollowers(g.part).forEach(function(f){
+      if(!groupIds[f.part.id]&&
+         !followers0.some(function(o){return o.part.id===f.part.id;}))
+        followers0.push(f);
+    });
+  });
   var excludeIds={};followers0.forEach(function(f){excludeIds[f.part.id]=1;});
+  groupParts.forEach(function(g){excludeIds[g.part.id]=1;});
   drag={part:p,pointerId:e.pointerId,moved:false,
     downX:e.clientX,downY:e.clientY,
     offX:pt?p.x-pt.x:0,offZ:pt?p.z-pt.z:0,
@@ -8253,7 +9199,7 @@ canvas.parentElement.addEventListener("pointerdown",function(e){
       minZ:box.min.z-p.z,maxZ:box.max.z-p.z}
       :{minX:-p.w/2,maxX:p.w/2,minZ:-p.d/2,maxZ:p.d/2},
     excludeIds:excludeIds,
-    support:null,followers:followers0,
+    support:null,followers:followers0,groupParts:groupParts,
     snapState:{x:null,z:null},
     stackPart:null,stackTop:null,
     liftTarget:p.lift,liftAnim:null,pendingMove:null,moveRaf:0,
@@ -8294,6 +9240,9 @@ function applyDragLift(lift){
   drag.followers.forEach(function(f){
     f.part.lift=Math.round((f.lift+dl)*100)/100;
   });
+  (drag.groupParts||[]).forEach(function(g){
+    g.part.lift=Math.round((g.lift+dl)*100)/100;
+  });
 }
 /* glide to the new stacking height instead of teleporting */
 function setDragLiftTarget(top){
@@ -8319,6 +9268,11 @@ function processDragMove(){
   if(!drag.moved){
     if(Math.hypot(e.clientX-drag.downX,e.clientY-drag.downY)<4)return;
     /* first real movement: this is a drag, not a tap */
+    if(pendingSingle&&pendingSingle.partId===drag.part.id){
+      /* dragging an unselected part moves just it — mass clears */
+      if(pendingSingle.timer)clearTimeout(pendingSingle.timer);
+      pendingSingle=null;multiSel=[];
+    }
     snapshot();
     drag.moved=true;
     canvas.style.cursor="grabbing";
@@ -8357,9 +9311,29 @@ function processDragMove(){
     f.part.x=Math.round((f.x+dx)*10)/10;
     f.part.z=Math.round((f.z+dz)*10)/10;
   });
+  (drag.groupParts||[]).forEach(function(g){
+    g.part.x=Math.round((g.x+dx)*10)/10;
+    g.part.z=Math.round((g.z+dz)*10)/10;
+  });
   rebuild();
 }
 window.addEventListener("pointermove",function(e){
+  if(marqueeDrag&&e.pointerId===marqueeDrag.pointerId){
+    var vpRect=canvas.parentElement.getBoundingClientRect();
+    var cx=e.clientX-vpRect.left,cy=e.clientY-vpRect.top;
+    marqueeDrag.rect={
+      x0:Math.min(marqueeDrag.x0,cx),y0:Math.min(marqueeDrag.y0,cy),
+      x1:Math.max(marqueeDrag.x0,cx),y1:Math.max(marqueeDrag.y0,cy)};
+    if(!marqueeDrag.raf){
+      marqueeDrag.raf=requestAnimationFrame(function(){
+        if(!marqueeDrag)return;
+        marqueeDrag.raf=0;
+        marqueeDrag.ids=marqueePartsIn(marqueeDrag.rect);
+        paintMarquee();
+      });
+    }
+    return;
+  }
   if(!drag||e.pointerId!==drag.pointerId){
     /* hover feedback + a held-button move closes an open menu */
     if(!ctxMenu.hidden&&e.buttons&&ctxOpenedPos&&
@@ -8402,23 +9376,65 @@ function endDrag(e,cancelled){
   }
   if(downInfo&&e.pointerId===downInfo.id){
     var info=downInfo;downInfo=null;
-    /* double-tap (touch / pen) opens the same menu as right-click.
-       Event timestamps, not handler time: a select-rebuild after the first
-       tap can delay processing, but the taps themselves were still quick. */
-    if(!cancelled&&!info.multi&&info.type!=="mouse"&&
+    /* Double-tap a part = add/remove it from the mass selection.
+       Double-tap empty space = plate menu (paste etc). Long-press /
+       right-click = part menu. Event timestamps, not handler time. */
+    if(!cancelled&&!info.multi&&!info.longPressed&&
        e.timeStamp-info.t<500&&
        Math.hypot(e.clientX-info.x,e.clientY-info.y)<14){
       var now=e.timeStamp;
-      if(lastTap&&now-lastTap.t<500&&
-         Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<48){
-        lastTap=null;
-        openMenuAt(e.clientX,e.clientY);
-      }else lastTap={t:now,x:e.clientX,y:e.clientY};
-    }else if(info.type!=="mouse")lastTap=null;
+      var hit2=castAt(e);
+      var tapPart=hit2?state.parts.find(function(q){
+        return q.id===hit2.object.userData.partId;}):null;
+      if(lastTap&&now-lastTap.t<520&&
+         Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<56){
+        var prevTap=lastTap;lastTap=null;
+        if(tapPart&&prevTap.partId===tapPart.id){
+          if(pendingSingle){
+            if(pendingSingle.timer)clearTimeout(pendingSingle.timer);
+            var seed=pendingSingle.prevMulti.length
+              ?pendingSingle.prevMulti
+              :(pendingSingle.prevSel&&
+                pendingSingle.prevSel!==tapPart.id
+                ?[pendingSingle.prevSel]:[]);
+            pendingSingle=null;
+            toggleSelect(tapPart,seed);
+          }else toggleSelect(tapPart);
+        }else if(!tapPart&&!prevTap.partId){
+          openMenuAt(e.clientX,e.clientY);
+        }
+      }else{
+        lastTap={t:now,x:e.clientX,y:e.clientY,
+          partId:tapPart?tapPart.id:null};
+        if(pendingSingle&&tapPart&&
+           pendingSingle.partId===tapPart.id&&!pendingSingle.timer){
+          var pend=pendingSingle;
+          pend.timer=setTimeout(function(){
+            if(pendingSingle!==pend)return;
+            pendingSingle=null;
+            multiSel=[];
+            preserveSideScroll(function(){
+              rebuild();buildPartsList();buildEditor();});
+          },440);
+        }
+      }
+    }else{
+      lastTap=null;
+      if(pendingSingle&&!drag){
+        if(pendingSingle.timer)clearTimeout(pendingSingle.timer);
+        pendingSingle=null;multiSel=[];
+        preserveSideScroll(function(){
+          rebuild();buildPartsList();buildEditor();});
+      }
+    }
   }
 }
-window.addEventListener("pointerup",function(e){endDrag(e,false);});
-window.addEventListener("pointercancel",function(e){endDrag(e,true);});
+window.addEventListener("pointerup",function(e){
+  if(endMarquee(e,false)){downInfo=null;return;}
+  endDrag(e,false);});
+window.addEventListener("pointercancel",function(e){
+  if(endMarquee(e,true)){downInfo=null;return;}
+  endDrag(e,true);});
 
 /* ================= lift bar =================
    A grabbable bar beside the selected part: drag it up/down to raise or
@@ -8492,8 +9508,15 @@ liftHandle.addEventListener("pointerdown",function(e){
                   projectToView(c,vp.clientWidth,vp.clientHeight).y);
   var mmPerPx=dy>4?10/dy:.25;
   mmPerPx=Math.max(.04,Math.min(1.2,mmPerPx));
+  var massF=(multiSel.indexOf(p.id)>=0)
+    ?selectedGroup().filter(function(q){return q.id!==p.id&&!q.locked;})
+      .map(function(q){return{part:q,x:q.x,z:q.z,lift:q.lift};})
+    :[];
+  var massIds={};massF.forEach(function(f){massIds[f.part.id]=1;});
   liftDrag={id:e.pointerId,part:p,startY:e.clientY,startLift:p.lift,
-    mmPerPx:mmPerPx,moved:false,followers:computeFollowers(p),levelHold:null,
+    mmPerPx:mmPerPx,moved:false,
+    followers:computeFollowers(p).filter(function(f){
+      return !massIds[f.part.id];}).concat(massF),levelHold:null,
     bottomOff:box.min.y-p.lift,topOff:box.max.y-p.lift};
   liftHandle.classList.add("dragging");
   try{liftHandle.setPointerCapture(e.pointerId);}catch(err){}
@@ -8944,11 +9967,12 @@ canvas.addEventListener("contextmenu",function(e){
   openMenuAt(e.clientX,e.clientY);
 });
 canvas.addEventListener("dblclick",function(e){
-  if(e.pointerType&&e.pointerType!=="mouse")return;
-  if(performance.now()-ctxOpenedAt<600)return; /* double-tap already opened it */
+  /* double-click/tap toggles mass selection (handled on pointer-up);
+     right-click / long-press opens the menu */
   e.preventDefault();
-  openMenuAt(e.clientX,e.clientY);
 });
+$("vpSelectMany").addEventListener("click",function(){
+  setBoxSelectMode(!boxSelectMode);});
 $("snapBtn").addEventListener("click",function(){
   state.snap=!state.snap;this.classList.toggle("on",state.snap);
 });
@@ -8985,7 +10009,7 @@ window.addEventListener("keydown",function(e){
     if(k==="a"){e.preventDefault();closeCtxMenu();selectAll();}
     else if(k==="c"&&selectedGroup().length>1){
       e.preventDefault();closeCtxMenu();
-      copyParts(selectedGroup(),"the selected parts");}
+      copyMass();}
     else if(k==="c"&&p){e.preventDefault();closeCtxMenu();copyPart(p);}
     else if(k==="x"&&p){e.preventDefault();closeCtxMenu();cutPart(p);}
     else if(k==="v"){e.preventDefault();closeCtxMenu();pastePart(null);}
@@ -8993,22 +10017,36 @@ window.addEventListener("keydown",function(e){
     else if(k==="z"&&!e.shiftKey){e.preventDefault();closeCtxMenu();undo();}
     return;
   }
+  if(e.key==="Escape"&&(multiSel.length||boxSelectMode)){
+    e.preventDefault();closeCtxMenu();clearSelection();return;
+  }
   if(!p)return;
   if(e.key==="Delete"||e.key==="Backspace"){
     e.preventDefault();closeCtxMenu();
     if(!deleteSelected())deletePart(p);
     return;
   }
-  if(isTextType(p)&&p.hostId&&p.fitMode!=="flat")return;
-  var step=e.shiftKey?5:1,used=true;
-  if(e.key==="ArrowLeft")p.x-=step;
-  else if(e.key==="ArrowRight")p.x+=step;
-  else if(e.key==="ArrowUp")p.z-=step;
-  else if(e.key==="ArrowDown")p.z+=step;
-  else if(e.key==="PageUp")p.lift+=step;
-  else if(e.key==="PageDown")p.lift=Math.max(isNeg(p)?-30:0,p.lift-step);
+  var mass=selectedGroup();
+  if(mass.length<=1&&isTextType(p)&&p.hostId&&p.fitMode!=="flat")return;
+  var step=e.shiftKey?5:1,dx=0,dz=0,dl=0,used=true;
+  if(e.key==="ArrowLeft")dx=-step;
+  else if(e.key==="ArrowRight")dx=step;
+  else if(e.key==="ArrowUp")dz=-step;
+  else if(e.key==="ArrowDown")dz=step;
+  else if(e.key==="PageUp")dl=step;
+  else if(e.key==="PageDown")dl=-step;
   else used=false;
-  if(used){e.preventDefault();rebuild();}
+  if(used){
+    e.preventDefault();
+    var targets=mass.length>1?mass.filter(function(q){return !q.locked;}):[p];
+    targets.forEach(function(q){
+      q.x=Math.round((q.x+dx)*10)/10;
+      q.z=Math.round((q.z+dz)*10)/10;
+      q.lift=Math.max(isNeg(q)?-30:0,
+        Math.round((q.lift+dl)*10)/10);
+    });
+    rebuild();
+  }
 });
 
 /* ================= My Library (saved projects) =================
@@ -9083,6 +10121,7 @@ function sanitizeProject(proj){
     q.w=Math.max(.5,q.w);q.d=Math.max(.5,q.d);q.h=Math.max(.5,q.h);
     q.fx=q.fx<0?-1:1;q.fy=q.fy<0?-1:1;q.fz=q.fz<0?-1:1;
     q.hidden=!!q.hidden;q.locked=!!q.locked;
+    q.opacity=isFinite(q.opacity)?Math.max(0,Math.min(1,q.opacity)):1;
     q._flipHostId=isFinite(q._flipHostId)?q._flipHostId:null;
     if(!Array.isArray(q.points))q.points=null;
     if(!Array.isArray(q.holes))q.holes=null;
@@ -9319,7 +10358,11 @@ function exportSTL(force){
   if(overInfo.tooBig&&!force){showOverModal();return;}
   var name=designSlug();
   downloadBlob(stlBlob(solidMeshes.map(function(m){return m.geometry;})),name+".stl");
-  toast(name+".stl downloaded — next, Chitubox (step 1 below).");
+  var glassN=state.parts.filter(function(p){
+    return !isNeg(p)&&partOpacity(p)<.999;}).length;
+  toast(name+".stl downloaded — next, Chitubox (step 1 below)."+
+    (glassN?" Print it in clear resin for the see-through look — "+
+      "the STL itself is shape only.":""));
 }
 $("downloadBtn").addEventListener("click",function(){exportSTL(false);});
 $("downloadBtn2").addEventListener("click",function(){exportSTL(false);});
@@ -9483,6 +10526,7 @@ function enterSections(){
   scene.add(group);
   modelGroup.visible=false;
   if(selHelper)selHelper.visible=false;
+  selHelpers.forEach(function(hh){hh.visible=false;});
   sections.entering=false;
   renderSectionsPanel();
   var dist=Math.max(dims.x,dims.z,dims.y,120)*1.75;
@@ -9550,6 +10594,7 @@ function exitSections(){
   sections.pieces=[];sections.pegCount=0;
   modelGroup.visible=true;
   if(selHelper)selHelper.visible=true;
+  selHelpers.forEach(function(hh){hh.visible=true;});
   $("sectionsPanel").style.display="none";
 }
 $("exitSectionsBtn").addEventListener("click",function(){
@@ -10830,10 +11875,37 @@ function updateCadBar(){
       openDrawer("prebuilt");try{$("libSearch").focus({preventScroll:true});}catch(e){$("libSearch").focus();}}));
     return;
   }
+  var mass=selectedGroup();
+  if(mass.length){
+    next.textContent=mass.length+" selected";
+    next.className="cad-next mass-count";
+    next.style.background="#7c3aed";next.style.color="#fff";
+    next.setAttribute("aria-label",mass.length+" parts selected");
+    bar.appendChild(next);
+    bar.appendChild(cadBarBtn("Copy mass","",function(){copyMass();}));
+    if(clipboard&&(clipboard.kind==="group"||clipboard.kind==="project"))
+      bar.appendChild(cadBarBtn("Paste mass","",function(){pasteMass();}));
+    bar.appendChild(cadBarBtn("Shrink/grow","even %",function(){
+      openScaleEditor(mass.length>1?"group":"part");}));
+    bar.appendChild(cadBarBtn("Transparent","clear / tint",function(){
+      openGlassEditor(mass.length>1?"group":"part");}));
+    bar.appendChild(cadBarBtn("Flip","left-right",function(){
+      if(mass.length>1)flipParts(mass,"lr","the mass selection");
+      else flipPart(mass[0],"lr");}));
+    bar.appendChild(cadBarBtn("Delete mass","",function(){deleteMass();}));
+    bar.appendChild(cadBarBtn("Clear","",function(){clearSelection();}));
+    if(cadState.sectionOn)
+      bar.appendChild(cadBarBtn("Cut view off","section",function(){
+        $("sectionBtn").click();},true));
+    return;
+  }
   next.textContent="Next:";
   bar.appendChild(next);
   bar.appendChild(cadBarBtn("Shrink/grow","even %",function(){
     openScaleEditor(selectedGroup().length>1?"group":"part");}));
+  if(!isNeg(p))
+    bar.appendChild(cadBarBtn("Transparent","clear / tint",function(){
+      openGlassEditor(selectedGroup().length>1?"group":"part");}));
   var isSketch=/drawn|sketch-shape/.test(p.type);
   var isBox=/box|panel|slab|plaque|base/.test(p.type);
   if(isSketch){
