@@ -669,6 +669,11 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
 .dice-face{display:flex;flex-direction:column;gap:5px;font-size:11.5px;
   font-weight:700;color:var(--mut)}
 .dice-face .text-in{padding:8px;text-align:center;text-transform:uppercase}
+.cutout-prev{display:flex;align-items:center;gap:12px;margin:10px 0 2px}
+.cutout-prev canvas{width:118px;height:auto;max-height:118px;object-fit:contain;
+  border-radius:9px;border:1px solid var(--line2);background:#fff}
+.cutout-prev span{font-size:12.5px;font-weight:700;color:var(--mut);
+  overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -744,7 +749,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
         <div class="lib-search-box">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
           <input id="libSearch" type="search" autocomplete="off"
-            placeholder="Search everything — “photo”, “gear”, “dice”, “dragon”…"
+            placeholder="Search everything — “photo”, “cutout”, “dice”, “dragon”…"
             aria-label="Search pre-builts, parts, chess, animals and tools">
           <button id="libSearchClear" aria-label="Clear search">✕</button>
         </div>
@@ -1077,7 +1082,7 @@ table.settings td:last-child{text-align:right;font-weight:700;font-family:ui-mon
             <section class="drawer" data-drawer="makers">
         <button class="drawer-head" aria-expanded="false">
           <span class="dh-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.2"/></svg></span>
-          <span class="dh-tx"><b>Maker tools</b><span>Photo, gears, threads, dice &amp; more</span></span>
+          <span class="dh-tx"><b>Maker tools</b><span>Photo, cutout, gears, dice &amp; more</span></span>
           <span class="chev"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></span>
         </button>
         <div class="drawer-body">
@@ -1431,6 +1436,57 @@ function glyphShapes(text,height){
     }
     cursor+=(g?g.ha:500)*scale;
   });
+  /* nest counters (the middle of O, 0, 8, A…) as real holes.
+     Extruding them as separate overlapping solids looks fine for
+     raised letters but breaks CSG subtraction — engraved dice
+     numbers came out half-covered. Containment depth decides:
+     even = outer shape, odd = hole in the smallest outer around it. */
+  if(shapes.length>1){
+    var polys=shapes.map(function(sh){return sh.getPoints(10);});
+    var areas=polys.map(function(pts){
+      var a=0;
+      for(var i=0;i<pts.length;i++){
+        var q=pts[(i+1)%pts.length];
+        a+=pts[i].x*q.y-q.x*pts[i].y;
+      }
+      return Math.abs(a/2);
+    });
+    function inside(pt,poly){
+      var hit=false;
+      for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+        var xi=poly[i].x,yi=poly[i].y,xj=poly[j].x,yj=poly[j].y;
+        if(((yi>pt.y)!==(yj>pt.y))&&
+           pt.x<(xj-xi)*(pt.y-yi)/(yj-yi)+xi)hit=!hit;
+      }
+      return hit;
+    }
+    var depth=shapes.map(function(sh,i){
+      var d=0;
+      shapes.forEach(function(o,j){
+        if(i!==j&&polys[i].length&&inside(polys[i][0],polys[j]))d++;
+      });
+      return d;
+    });
+    var outers=[];
+    shapes.forEach(function(sh,i){
+      if(depth[i]%2===0)outers.push(i);
+    });
+    shapes.forEach(function(sh,i){
+      if(depth[i]%2===0||!polys[i].length)return;
+      var host=-1,hostArea=1e18;
+      outers.forEach(function(j){
+        if(inside(polys[i][0],polys[j])&&areas[j]<hostArea){
+          host=j;hostArea=areas[j];
+        }
+      });
+      if(host>=0){
+        var hole=new THREE.Path();
+        hole.curves=sh.curves;
+        shapes[host].holes.push(hole);
+      }
+    });
+    shapes=outers.map(function(i){return shapes[i];});
+  }
   return{shapes:shapes,width:cursor};
 }
 
@@ -1588,6 +1644,7 @@ var ICONS={
  scaleicon:'<path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/>',
  flipicon:'<path d="M12 3v18" stroke-dasharray="3 3"/><path d="M8.5 7 4 12l4.5 5z"/><path d="m15.5 7 4.5 5-4.5 5z"/>',
  photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 18 5-5 3.5 3.5L16 13l4 5"/>',
+ cutout:'<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/>',
  thread:'<path d="M9 3h6M10 3v18M14 3v18M10 7l4 2M10 11l4 2M10 15l4 2"/>',
  snapbox:'<path d="M4 11h16v9H4Z"/><path d="M4 11c0-4 3.5-6 8-6s8 2 8 6"/><path d="M10 15h4"/>'
 };
@@ -1719,7 +1776,8 @@ var PART_DEFS=[
  ["gear-pro","Gear (real teeth)","Makers",[48,48,11],{icon:"gear",count:18,inner:6}],
  ["thread-bolt","Thread bolt","Makers",[15,15,36],{icon:"thread"}],
  ["thread-nut","Thread nut","Makers",[15,15,7],{icon:"nut"}],
- ["dice-pro","Dice (d6 / d20)","Makers",[22,22,22],{icon:"dice"}],
+ ["dice-pro","Dice (d6 / d20)","Makers",[20,20,20],{icon:"dice"}],
+ ["cutout-pro","Image cutout","Makers",[70,62,4],{icon:"cutout"}],
  ["snap-box","Snap-fit box + hinge","Makers",[108,36,24],{icon:"snapbox"}],
  ["phone-stand-pro","Phone stand (exact fit)","Makers",[90,78,84],{icon:"phone"}]
 ];
@@ -3390,6 +3448,7 @@ function partGeometry(p){
       break;}
     case "photo-relief":case "gear-pro":case "thread-bolt":
     case "thread-nut":case "dice-pro":case "snap-box":
+    case "cutout-pro":
     case "phone-stand-pro":g=makerGeometry(p);break;
     default:g=new THREE.BoxGeometry(w,h,d);
   }
@@ -3603,6 +3662,7 @@ function pointInGeo(geo,pt){
    all work exactly like every other part. */
 var MAKER_TYPES={"photo-relief":"photo","gear-pro":"gear",
   "thread-bolt":"thread","thread-nut":"thread","dice-pro":"dice",
+  "cutout-pro":"cutout",
   "snap-box":"snap","phone-stand-pro":"phone"};
 var makerGeoCache=new Map();
 function makerClone(o){return JSON.parse(JSON.stringify(o));}
@@ -3652,6 +3712,30 @@ function threadSize(M){
     if(THREAD_SIZES[i][0]===M)return THREAD_SIZES[i];
   return [M,Math.max(.5,M*.16),Math.round(M*1.6)];
 }
+/* demo silhouette so the cutout tool works before any upload:
+   a bold star with a round hole, dark on white */
+var _demoCutout=null;
+function demoCutoutGrid(){
+  if(_demoCutout)return _demoCutout;
+  var gw=140,gh=124,cv=document.createElement("canvas");
+  cv.width=gw;cv.height=gh;
+  var cx=cv.getContext("2d");
+  cx.fillStyle="#ffffff";cx.fillRect(0,0,gw,gh);
+  cx.fillStyle="#1d2733";cx.beginPath();
+  for(var i=0;i<10;i++){
+    var r=i%2?23:54,a=-Math.PI/2+i*Math.PI/5;
+    var x=gw/2+Math.cos(a)*r,y=gh/2+Math.sin(a)*r;
+    if(i===0)cx.moveTo(x,y);else cx.lineTo(x,y);
+  }
+  cx.closePath();cx.fill();
+  cx.fillStyle="#ffffff";cx.beginPath();
+  cx.arc(gw/2,gh/2,10,0,7);cx.fill();
+  var img=cx.getImageData(0,0,gw,gh).data,bytes=new Uint8Array(gw*gh);
+  for(i=0;i<gw*gh;i++)
+    bytes[i]=Math.round(.299*img[i*4]+.587*img[i*4+1]+.114*img[i*4+2]);
+  _demoCutout={gw:gw,gh:gh,grid:b64FromBytes(bytes)};
+  return _demoCutout;
+}
 function makerDefaultSpec(type){
   if(type==="photo-relief"){
     var dg=demoPhotoGrid();
@@ -3665,7 +3749,13 @@ function makerDefaultSpec(type){
   if(type==="thread-nut")
     return{kind:"nut",M:8,pitch:1.25,len:30,clear:.22,head:"hex"};
   if(type==="dice-pro")
-    return{kind:"d6",size:22,pips:1,faces:["","","","","",""],sym20:"20"};
+    return{kind:"d6",size:20,pips:1,faces:["","","","","",""],sym20:"20",
+      numColor:"white"};
+  if(type==="cutout-pro"){
+    var dc=demoCutoutGrid();
+    return{width:70,thick:4,thresh:55,tol:18,invert:0,smooth:2,hole:1,
+      gw:dc.gw,gh:dc.gh,grid:dc.grid,agrid:"",name:"Demo star"};
+  }
   if(type==="snap-box")
     return{bw:48,bd:36,bh:24,wall:2.4,mode:"hinge",bead:.8};
   if(type==="phone-stand-pro")
@@ -3928,21 +4018,40 @@ function threadGeo(spec){
   }
   return mergeGeos(geosB);
 }
-/* ---- dice ---- */
-function engraveCutter(text,faceDist,normal,up,height){
+/* ---- dice ----
+   Readability first: numbers/pips are HUGE for the face, engraved
+   ~1.9 mm deep (at natural 20 mm), and the preview fills the
+   engraving with a contrasting inlay plate (white / black / gold)
+   sitting just under the face — like paint rubbed into a real die.
+   The inlay is preview-only: the STL keeps the deep empty engraving
+   so the printed die can be paint-filled the same way. */
+function engraveCutter(text,faceDist,normal,up,height,opt){
+  opt=opt||{};
   var res=glyphShapes(text,height);
   if(!res.shapes.length)return null;
-  var maxW=height*1.7;
+  var maxW=opt.maxW||height*1.7;
+  var depth=opt.depth||2.1,inset=opt.inset==null?1.9:opt.inset;
+  var shrink=opt.shrink||1;
   var g=new THREE.ExtrudeGeometry(res.shapes,
-    {depth:2.2,bevelEnabled:false,curveSegments:4});
-  var sx=res.width>maxW?maxW/res.width:1;
-  g.scale(sx,1,1);
-  g.translate(-Math.min(res.width,maxW)/2,-height/2,0);
+    {depth:depth,bevelEnabled:false,curveSegments:2});
+  var sx=(res.width>maxW?maxW/res.width:1)*shrink;
+  g.scale(sx,shrink,1);
+  g.translate(-Math.min(res.width,maxW)*shrink/2,
+    -height*shrink/2+(opt.dy||0),0);
   var zAxis=normal.clone().normalize();
   var xAxis=new THREE.Vector3().crossVectors(up,zAxis).normalize();
   var yAxis=new THREE.Vector3().crossVectors(zAxis,xAxis).normalize();
   var m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);
-  m.setPosition(zAxis.clone().multiplyScalar(faceDist-1.25));
+  m.setPosition(zAxis.clone().multiplyScalar(faceDist-inset));
+  g.applyMatrix4(m);
+  return g;
+}
+function faceBasisGeo(g,faceDist,normal,up,distAlong){
+  var zAxis=normal.clone().normalize();
+  var xAxis=new THREE.Vector3().crossVectors(up,zAxis).normalize();
+  var yAxis=new THREE.Vector3().crossVectors(zAxis,xAxis).normalize();
+  var m=new THREE.Matrix4().makeBasis(xAxis,yAxis,zAxis);
+  m.setPosition(zAxis.clone().multiplyScalar(distAlong));
   g.applyMatrix4(m);
   return g;
 }
@@ -3960,26 +4069,34 @@ function makerSubtractMany(geo,cutters){
   geo.dispose();
   return out;
 }
-function diceGeo(spec){
-  var S=20; /* natural size; part w/d/h scale it */
+var DICE_SPOTS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],
+  4:[[-1,-1],[1,-1],[-1,1],[1,1]],
+  5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],
+  6:[[-1,-1.12],[1,-1.12],[-1,0],[1,0],[-1,1.12],[1,1.12]]};
+/* one layout shared by the engraving cutters and the preview inlay,
+   so they always line up. Natural size S=20 across faces. */
+function diceFaces(spec){
+  var S=20,out=[],i;
   if(spec.kind==="d20"){
     var ico=new THREE.IcosahedronGeometry(11,0).toNonIndexed();
-    var p0=ico.attributes.position,faces=[],i;
+    var p0=ico.attributes.position,faces=[],faceVerts=[];
     for(i=0;i<p0.count;i+=3){
-      var c=new THREE.Vector3();
-      for(var j=0;j<3;j++)
-        c.add(new THREE.Vector3().fromBufferAttribute(p0,i+j));
-      c.multiplyScalar(1/3);faces.push(c);
+      var c=new THREE.Vector3(),vs=[];
+      for(var j=0;j<3;j++){
+        var v=new THREE.Vector3().fromBufferAttribute(p0,i+j);
+        vs.push(v);c.add(v);
+      }
+      c.multiplyScalar(1/3);faces.push(c);faceVerts.push(vs);
     }
-    var inR=faces[0].length();
-    var scale=S/(2*inR);
-    ico.scale(scale,scale,scale);
-    /* one face up, its opposite (the 1) down */
+    var inR=faces[0].length(),scale=S/(2*inR);
     var q=new THREE.Quaternion().setFromUnitVectors(
       faces[0].clone().normalize(),new THREE.Vector3(0,1,0));
-    ico.applyQuaternion(q);
     faces=faces.map(function(c){
       return c.clone().multiplyScalar(scale).applyQuaternion(q);});
+    faceVerts=faceVerts.map(function(vs){
+      return vs.map(function(v){
+        return v.clone().multiplyScalar(scale).applyQuaternion(q);});});
+    ico.dispose();
     /* opposite faces sum to 21 — balanced the standard way */
     var used={},assign=[];
     var pairVals=[[20,1],[19,2],[18,3],[17,4],[16,5],
@@ -3997,62 +4114,466 @@ function diceGeo(spec){
       assign[i]=pairVals[pairIdx][0];assign[best]=pairVals[pairIdx][1];
       used[i]=used[best]=1;pairIdx++;
     }
-    var cutters20=[];
     for(i=0;i<20;i++){
       var val=assign[i];
-      var label=(val===20&&spec.sym20)?String(spec.sym20).slice(0,2):String(val);
+      var label=(val===20&&spec.sym20)?String(spec.sym20).slice(0,2)
+        :String(val);
       var n=faces[i].clone().normalize();
       var upRef=Math.abs(n.y)>.9?new THREE.Vector3(0,0,-1)
         :new THREE.Vector3(0,1,0);
-      cutters20.push(engraveCutter(label,S/2,n,upRef,
-        label.length>1?5.2:6.4));
-      if(val===6||val===9){
-        var bar=bx(4.4,.9,2.2,0,-4.1,0);
-        var zA=n,xA=new THREE.Vector3().crossVectors(upRef,zA).normalize();
-        var yA=new THREE.Vector3().crossVectors(zA,xA).normalize();
-        var mm=new THREE.Matrix4().makeBasis(xA,yA,zA);
-        mm.setPosition(zA.clone().multiplyScalar(S/2-1.25));
-        bar.applyMatrix4(mm);
-        cutters20.push(bar);
-      }
+      /* number upright toward the face's highest vertex, like a real
+         d20 — that is the orientation where the biggest number fits
+         inside the triangle without spilling over an edge */
+      var topV=faceVerts[i][0],topScore=-1e9;
+      faceVerts[i].forEach(function(v){
+        var sc=v.clone().sub(faces[i]).dot(upRef);
+        if(sc>topScore){topScore=sc;topV=v;}
+      });
+      var up=topV.clone().sub(faces[i]).normalize();
+      var item={text:label,n:n,up:up,underline:(val===6||val===9)};
+      if(label.length>1){item.h=6.2;item.dy=-.55;item.maxW=6.6;}
+      else if(item.underline){item.h=6.2;item.dy=.55;item.maxW=5.2;}
+      else{item.h=7.2;item.dy=-.3;item.maxW=5.6;}
+      out.push(item);
     }
-    return makerSubtractMany(ico,cutters20);
+    /* batch = graph colouring: faces that could touch each other's
+       cutters never subtract in the same BSP pass (overlapping
+       cutters in one tree break the subtraction) */
+    out.forEach(function(item){
+      var taken={};
+      out.forEach(function(o){
+        if(o!==item&&o.batch!=null&&item.n.dot(o.n)>0.5)
+          taken[o.batch]=1;
+      });
+      var b=0;while(taken[b])b++;
+      item.batch=b;
+    });
+    return out;
   }
-  /* d6: rounded cube, opposite faces sum to 7 */
-  var g=roundedSlabGeo(S,S,S,3.2,2.4,true);
-  var faceDefs=[ /* normal, up, value */
+  /* d6: opposite faces sum to 7 */
+  var faceDefs=[
     [new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,-1),5],
     [new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,1),2],
     [new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),3],
     [new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),4],
     [new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),6],
     [new THREE.Vector3(-1,0,0),new THREE.Vector3(0,1,0),1]];
-  var spots={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],
-    4:[[-1,-1],[1,-1],[-1,1],[1,1]],
-    5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],
-    6:[[-1,-1.15],[1,-1.15],[-1,0],[1,0],[-1,1.15],[1,1.15]]};
-  var cutters6=[];
   faceDefs.forEach(function(fd,fi){
-    var n=fd[0],up=fd[1],val=fd[2];
     var custom=spec.faces&&spec.faces[fi]
       ?String(spec.faces[fi]).slice(0,2):"";
     if(!spec.pips||custom){
-      cutters6.push(engraveCutter(custom||String(val),S/2,n,up,
-        custom.length>1?7:9));
+      var label=custom||String(fd[2]);
+      out.push({text:label,n:fd[0],up:fd[1],dy:0,batch:0,
+        h:label.length>1?10:12.5,maxW:label.length>1?14.5:11});
+    }else{
+      out.push({pips:fd[2],n:fd[0],up:fd[1],batch:0});
+    }
+  });
+  return out;
+}
+function diceGeo(spec){
+  var S=20; /* natural size; part w/d/h scale it */
+  var batches={};
+  function addCutter(f,g){
+    if(!g)return;
+    var b=f.batch||0;
+    if(!batches[b])batches[b]=[];
+    batches[b].push(g);
+  }
+  diceFaces(spec).forEach(function(f){
+    if(f.text){
+      addCutter(f,engraveCutter(f.text,S/2,f.n,f.up,f.h,
+        {maxW:f.maxW,dy:f.dy}));
+      if(f.underline){
+        var bar=bx(4.6,1.05,2.1,0,-3.3,0);
+        addCutter(f,faceBasisGeo(bar,S/2,f.n,f.up,S/2-.85));
+      }
       return;
     }
-    var right=new THREE.Vector3().crossVectors(up,n).normalize();
-    var pipR=S*.088,off=S*.255;
-    spots[val].forEach(function(sp){
-      var center=n.clone().multiplyScalar(S/2+pipR*.42)
+    var right=new THREE.Vector3().crossVectors(f.up,f.n).normalize();
+    var pipR=S*.125,off=S*.27;
+    DICE_SPOTS[f.pips].forEach(function(sp){
+      var center=f.n.clone().multiplyScalar(S/2+pipR*.18)
         .add(right.clone().multiplyScalar(sp[0]*off))
-        .add(up.clone().multiplyScalar(sp[1]*off));
-      var pip=new THREE.SphereGeometry(pipR,12,9);
+        .add(f.up.clone().multiplyScalar(sp[1]*off));
+      var pip=new THREE.SphereGeometry(pipR,14,10);
       pip.translate(center.x,center.y,center.z);
-      cutters6.push(pip);
+      addCutter(f,pip);
     });
   });
-  return makerSubtractMany(g,cutters6);
+  var body=spec.kind==="d20"
+    ?(function(){
+        var ico=new THREE.IcosahedronGeometry(11,0).toNonIndexed();
+        var p0=ico.attributes.position,c0=new THREE.Vector3();
+        for(var j=0;j<3;j++)
+          c0.add(new THREE.Vector3().fromBufferAttribute(p0,j));
+        c0.multiplyScalar(1/3);
+        var scale=S/(2*c0.length());
+        ico.scale(scale,scale,scale);
+        ico.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(
+          c0.clone().normalize(),new THREE.Vector3(0,1,0)));
+        return ico;
+      })()
+    :roundedSlabGeo(S,S,S,3.2,2.4,true);
+  Object.keys(batches).sort().forEach(function(b){
+    body=makerSubtractMany(body,batches[b]);
+  });
+  return body;
+}
+/* preview-only contrasting fill inside the engraving */
+var diceInlayCache=new Map();
+function diceInlayGeo(spec){
+  var key=JSON.stringify(spec);
+  var hit=diceInlayCache.get(key);
+  if(hit)return hit.clone();
+  var S=20,geos=[];
+  diceFaces(spec).forEach(function(f){
+    if(f.text){
+      var g=engraveCutter(f.text,S/2,f.n,f.up,f.h,
+        {maxW:f.maxW,dy:f.dy,depth:.55,inset:.73,shrink:.97});
+      if(g)geos.push(g);
+      if(f.underline){
+        var bar=bx(4.6,1.05,.55,0,-3.3,0);
+        geos.push(faceBasisGeo(bar,S/2,f.n,f.up,S/2-.45));
+      }
+      return;
+    }
+    var right=new THREE.Vector3().crossVectors(f.up,f.n).normalize();
+    var pipR=S*.125,off=S*.27;
+    DICE_SPOTS[f.pips].forEach(function(sp){
+      /* dark disc across the pip bowl, edge buried in the bowl wall */
+      var disc=new THREE.CircleGeometry(pipR*.865,26);
+      var center=f.n.clone().multiplyScalar(S/2-.85)
+        .add(right.clone().multiplyScalar(sp[0]*off))
+        .add(f.up.clone().multiplyScalar(sp[1]*off));
+      var zA=f.n.clone().normalize();
+      var xA=new THREE.Vector3().crossVectors(f.up,zA).normalize();
+      var yA=new THREE.Vector3().crossVectors(zA,xA).normalize();
+      var m=new THREE.Matrix4().makeBasis(xA,yA,zA);
+      m.setPosition(center);
+      disc.applyMatrix4(m);
+      geos.push(disc);
+    });
+  });
+  var merged=mergeGeos(geos);
+  if(diceInlayCache.size>16){
+    var oldest=diceInlayCache.keys().next().value;
+    diceInlayCache.get(oldest).dispose();diceInlayCache.delete(oldest);
+  }
+  diceInlayCache.set(key,merged);
+  return merged.clone();
+}
+function diceInlayGeometry(p){
+  var spec=makerSpecOf(p);
+  var entry=makerBuild(p.type,spec);
+  var g=diceInlayGeo(spec);
+  g.scale(Math.max(p.w,.5)/entry.dims.w,Math.max(p.h,.5)/entry.dims.h,
+    Math.max(p.d,.5)/entry.dims.d);
+  return g;
+}
+var DICE_INLAY_COLORS={white:"#ffffff",black:"#151515",gold:"#e3aa1e"};
+/* ---- image cutout: trace the silhouette, extrude it ----
+   Upload a logo / drawing / silhouette: background is removed by
+   brightness threshold + background-color tolerance (or by alpha
+   for transparent PNGs), the outline is traced with marching
+   squares, simplified + smoothed, holes kept (the middle of an O
+   stays empty), then extruded flat like a keychain / standee /
+   cookie cutter. */
+function cutoutMask(spec){
+  var gw=Math.max(8,spec.gw||140),gh=Math.max(8,spec.gh||124);
+  var gray=bytesFromB64(spec.grid);
+  var alpha=spec.agrid?bytesFromB64(spec.agrid):null;
+  var thresh=(spec.thresh==null?55:spec.thresh)/100*255;
+  var tol=spec.tol==null?18:spec.tol;
+  var i,x,y,hasAlpha=false;
+  if(alpha)for(i=0;i<gw*gh;i++)if(alpha[i]<200){hasAlpha=true;break;}
+  /* background brightness = median of the border pixels */
+  var border=[];
+  for(x=0;x<gw;x++){border.push(gray[x]);border.push(gray[(gh-1)*gw+x]);}
+  for(y=0;y<gh;y++){border.push(gray[y*gw]);border.push(gray[y*gw+gw-1]);}
+  border.sort(function(a,b){return a-b;});
+  var bgGray=border[Math.floor(border.length/2)]||255;
+  var mask=new Uint8Array(gw*gh);
+  for(i=0;i<gw*gh;i++){
+    var fg;
+    if(hasAlpha){
+      fg=alpha[i]>thresh?1:0;
+    }else{
+      fg=spec.invert?(gray[i]>=thresh?1:0):(gray[i]<=thresh?1:0);
+      if(Math.abs(gray[i]-bgGray)<=tol)fg=0;
+    }
+    if(spec.invert&&hasAlpha)fg=fg?0:1;
+    mask[i]=fg;
+  }
+  /* transparent PNGs: tolerance eats the pale fringe/halo instead */
+  if(hasAlpha){
+    var erode=Math.round(tol/24);
+    for(var pass=0;pass<erode;pass++){
+      var src=mask.slice();
+      for(y=0;y<gh;y++)for(x=0;x<gw;x++){
+        if(!src[y*gw+x])continue;
+        if(x===0||y===0||x===gw-1||y===gh-1||
+           !src[y*gw+x-1]||!src[y*gw+x+1]||
+           !src[(y-1)*gw+x]||!src[(y+1)*gw+x])mask[y*gw+x]=0;
+      }
+    }
+  }
+  /* one majority pass: kill single-pixel specks, fill pin-holes */
+  var clean=mask.slice();
+  for(y=0;y<gh;y++)for(x=0;x<gw;x++){
+    var n=0;
+    for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+      var xx=x+dx,yy=y+dy;
+      if(xx<0||yy<0||xx>=gw||yy>=gh)continue;
+      n+=mask[yy*gw+xx];
+    }
+    if(mask[y*gw+x]&&n<=2)clean[y*gw+x]=0;
+    else if(!mask[y*gw+x]&&n>=8)clean[y*gw+x]=1;
+  }
+  mask=clean;
+  var count=0,minX=gw,minY=gh,maxX=-1,maxY=-1;
+  for(y=0;y<gh;y++)for(x=0;x<gw;x++)if(mask[y*gw+x]){
+    count++;
+    if(x<minX)minX=x;if(x>maxX)maxX=x;
+    if(y<minY)minY=y;if(y>maxY)maxY=y;
+  }
+  return{gw:gw,gh:gh,mask:mask,count:count,hasAlpha:hasAlpha,
+    bbox:maxX<0?null:{minX:minX,minY:minY,maxX:maxX,maxY:maxY}};
+}
+/* marching squares -> closed outline loops in pixel coordinates */
+function cutoutLoops(m){
+  var gw=m.gw,gh=m.gh,mask=m.mask;
+  function fg(x,y){
+    return (x<0||y<0||x>=gw||y>=gh)?0:mask[y*gw+x];
+  }
+  var TABLE={1:[["L","T"]],2:[["T","R"]],3:[["L","R"]],4:[["R","B"]],
+    5:[["L","T"],["R","B"]],6:[["T","B"]],7:[["L","B"]],8:[["L","B"]],
+    9:[["T","B"]],10:[["T","L"],["R","B"]],11:[["R","B"]],
+    12:[["L","R"]],13:[["T","R"]],14:[["L","T"]]};
+  var segs=[],atPoint={};
+  function key(pt){return (pt[0]*2)+","+(pt[1]*2);}
+  function addSeg(a,b){
+    var idx=segs.length;
+    segs.push([a,b]);
+    [a,b].forEach(function(pt){
+      var k=key(pt);
+      if(!atPoint[k])atPoint[k]=[];
+      atPoint[k].push(idx);
+    });
+  }
+  for(var cy=-1;cy<gh;cy++)for(var cx=-1;cx<gw;cx++){
+    var bits=(fg(cx,cy)?1:0)|(fg(cx+1,cy)?2:0)|
+      (fg(cx+1,cy+1)?4:0)|(fg(cx,cy+1)?8:0);
+    var pairs=TABLE[bits];
+    if(!pairs)continue;
+    var edge={T:[cx+.5,cy],R:[cx+1,cy+.5],B:[cx+.5,cy+1],L:[cx,cy+.5]};
+    pairs.forEach(function(pr){addSeg(edge[pr[0]],edge[pr[1]]);});
+  }
+  var used=new Uint8Array(segs.length),loops=[];
+  for(var si=0;si<segs.length;si++){
+    if(used[si])continue;
+    used[si]=1;
+    var loop=[segs[si][0],segs[si][1]];
+    var guard=0;
+    while(guard++<segs.length+4){
+      var cur=loop[loop.length-1],prev=loop[loop.length-2];
+      if(loop.length>2&&key(cur)===key(loop[0])){loop.pop();break;}
+      var cand=atPoint[key(cur)]||[],next=-1,bestDot=-2;
+      for(var ci=0;ci<cand.length;ci++){
+        var idx=cand[ci];
+        if(used[idx])continue;
+        var other=key(segs[idx][0])===key(cur)?segs[idx][1]:segs[idx][0];
+        var d1x=cur[0]-prev[0],d1y=cur[1]-prev[1];
+        var d2x=other[0]-cur[0],d2y=other[1]-cur[1];
+        var dot=(d1x*d2x+d1y*d2y)/
+          (Math.hypot(d1x,d1y)*Math.hypot(d2x,d2y)||1);
+        if(dot>bestDot){bestDot=dot;next=idx;}
+      }
+      if(next<0)break;
+      used[next]=1;
+      var nxt=key(segs[next][0])===key(cur)?segs[next][1]:segs[next][0];
+      loop.push(nxt);
+    }
+    if(loop.length>=4)loops.push(loop);
+  }
+  return loops;
+}
+function loopArea(pts){
+  var a=0;
+  for(var i=0;i<pts.length;i++){
+    var p=pts[i],q=pts[(i+1)%pts.length];
+    a+=p[0]*q[1]-q[0]*p[1];
+  }
+  return a/2;
+}
+function pointInLoop(pt,loop){
+  var inside=false;
+  for(var i=0,j=loop.length-1;i<loop.length;j=i++){
+    var xi=loop[i][0],yi=loop[i][1],xj=loop[j][0],yj=loop[j][1];
+    if(((yi>pt[1])!==(yj>pt[1]))&&
+       pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)inside=!inside;
+  }
+  return inside;
+}
+/* Douglas-Peucker on a closed loop, anchored at its farthest point */
+function simplifyLoop(pts,eps){
+  if(pts.length<5||eps<=0)return pts;
+  var cx=0,cy=0,i;
+  pts.forEach(function(p){cx+=p[0];cy+=p[1];});
+  cx/=pts.length;cy/=pts.length;
+  var start=0,best=-1;
+  pts.forEach(function(p,i){
+    var d=(p[0]-cx)*(p[0]-cx)+(p[1]-cy)*(p[1]-cy);
+    if(d>best){best=d;start=i;}
+  });
+  var chain=pts.slice(start).concat(pts.slice(0,start));
+  chain.push(chain[0]);
+  var keep=new Uint8Array(chain.length);
+  keep[0]=keep[chain.length-1]=1;
+  var stack=[[0,chain.length-1]];
+  while(stack.length){
+    var seg=stack.pop(),a=seg[0],b=seg[1];
+    if(b<=a+1)continue;
+    var ax=chain[a][0],ay=chain[a][1],bx=chain[b][0],by=chain[b][1];
+    var dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1e-9;
+    var far=-1,farD=eps;
+    for(i=a+1;i<b;i++){
+      var d=Math.abs((chain[i][0]-ax)*dy-(chain[i][1]-ay)*dx)/len;
+      if(d>farD){farD=d;far=i;}
+    }
+    if(far>0){keep[far]=1;stack.push([a,far]);stack.push([far,b]);}
+  }
+  var out=[];
+  for(i=0;i<chain.length-1;i++)if(keep[i])out.push(chain[i]);
+  return out.length>=3?out:pts;
+}
+/* Chaikin corner-cutting: rounds the traced pixel staircase */
+function smoothLoop(pts,iters){
+  var cur=pts;
+  for(var it=0;it<iters;it++){
+    var next=[];
+    for(var i=0;i<cur.length;i++){
+      var p=cur[i],q=cur[(i+1)%cur.length];
+      next.push([p[0]*.8+q[0]*.2,p[1]*.8+q[1]*.2]);
+      next.push([p[0]*.2+q[0]*.8,p[1]*.2+q[1]*.8]);
+    }
+    cur=next;
+    if(cur.length>900)break;
+  }
+  return cur;
+}
+function cutoutGeo(spec){
+  var m=cutoutMask(spec);
+  var thick=Math.max(1.2,spec.thick||4);
+  if(!m.count||!m.bbox||m.count<24){
+    /* nothing traced: a plain disc so the part still exists while
+       the sliders get fixed — the readout says what to change */
+    return cyl(20,20,thick,0,0,0,"y",44);
+  }
+  var bb=m.bbox;
+  var bwPx=bb.maxX-bb.minX+1,bhPx=bb.maxY-bb.minY+1;
+  var scale=(spec.width||70)/bwPx;
+  if(bhPx*scale>74)scale=74/bhPx; /* stay on the plate */
+  var cxPx=(bb.minX+bb.maxX)/2,cyPx=(bb.minY+bb.maxY)/2;
+  var smooth=spec.smooth==null?2:spec.smooth;
+  var eps=.3+smooth*.38;
+  var iters=smooth>=3?2:(smooth>=1?1:0);
+  var loops=cutoutLoops(m).map(function(loop){
+    var pts=simplifyLoop(loop,eps);
+    if(iters)pts=smoothLoop(pts,iters);
+    pts=pts.map(function(p){
+      return[(p[0]-cxPx)*scale,-(p[1]-cyPx)*scale];
+    });
+    return{pts:pts,area:loopArea(pts)};
+  }).filter(function(l){return Math.abs(l.area)>1.2;});
+  if(!loops.length)return cyl(20,20,thick,0,0,0,"y",44);
+  loops.sort(function(a,b){return Math.abs(b.area)-Math.abs(a.area);});
+  var biggest=Math.abs(loops[0].area);
+  loops=loops.filter(function(l,i){
+    return i===0||Math.abs(l.area)>Math.max(2.5,biggest*.004);
+  });
+  /* nesting depth decides outer shape vs hole (O middles, eye holes) */
+  loops.forEach(function(l){
+    l.depth=0;
+    loops.forEach(function(o){
+      if(o!==l&&pointInLoop(l.pts[0],o.pts))l.depth++;
+    });
+  });
+  var outers=loops.filter(function(l){return l.depth%2===0;});
+  var holes=loops.filter(function(l){return l.depth%2===1;});
+  var shapes=outers.map(function(o){
+    var pts=o.area>0?o.pts:o.pts.slice().reverse();
+    var sh=new THREE.Shape();
+    pts.forEach(function(p,i){
+      if(i===0)sh.moveTo(p[0],p[1]);else sh.lineTo(p[0],p[1]);
+    });
+    sh.closePath();
+    return{shape:sh,loop:o};
+  });
+  holes.forEach(function(h){
+    var host=null,hostArea=1e18;
+    shapes.forEach(function(s){
+      if(pointInLoop(h.pts[0],s.loop.pts)&&
+         Math.abs(s.loop.area)<hostArea){
+        host=s;hostArea=Math.abs(s.loop.area);
+      }
+    });
+    if(!host)return;
+    var pts=h.area<0?h.pts:h.pts.slice().reverse();
+    var path=new THREE.Path();
+    pts.forEach(function(p,i){
+      if(i===0)path.moveTo(p[0],p[1]);else path.lineTo(p[0],p[1]);
+    });
+    path.closePath();
+    host.shape.holes.push(path);
+  });
+  var geos=shapes.map(function(s){return extrudeFlat(s.shape,thick,20);});
+  if(spec.hole){
+    /* keychain hole: inside the shape near the top if there is room,
+       otherwise a round tab merged onto the topmost point */
+    var topY=-1e9,topX=0;
+    loops[0].pts.forEach(function(p){
+      if(p[1]>topY||(p[1]>topY-1&&Math.abs(p[0])<Math.abs(topX))){
+        topY=p[1];topX=p[0];
+      }
+    });
+    var cand=[topX,topY-5.2],inside=false;
+    shapes.forEach(function(s){
+      if(pointInLoop(cand,s.loop.pts))inside=true;
+    });
+    if(inside){
+      for(var a=0;a<8&&inside;a++){
+        var probe=[cand[0]+Math.cos(a*Math.PI/4)*4,
+                   cand[1]+Math.sin(a*Math.PI/4)*4];
+        var ok=false;
+        shapes.forEach(function(s){
+          if(pointInLoop(probe,s.loop.pts))ok=true;
+        });
+        holes.forEach(function(h){
+          if(pointInLoop(probe,h.pts))ok=false;
+        });
+        if(!ok)inside=false;
+      }
+    }
+    if(inside){
+      var host2=null;
+      shapes.forEach(function(s){
+        if(pointInLoop(cand,s.loop.pts))host2=s;
+      });
+      var hp=new THREE.Path();
+      hp.absarc(cand[0],cand[1],2.6,0,Math.PI*2,true);
+      host2.shape.holes.push(hp);
+      geos=shapes.map(function(s){return extrudeFlat(s.shape,thick,20);});
+    }else{
+      var tab=new THREE.Shape();
+      tab.absarc(topX,topY+2.2,5.6,0,Math.PI*2,false);
+      var th=new THREE.Path();
+      th.absarc(topX,topY+3.2,2.6,0,Math.PI*2,true);
+      tab.holes.push(th);
+      geos.push(extrudeFlat(tab,thick,28));
+    }
+  }
+  return mergeGeos(geos);
 }
 /* ---- living-hinge / snap-fit box ---- */
 function snapBoxGeo(spec){
@@ -4185,6 +4706,7 @@ function makerBuild(type,spec){
   else if(type==="gear-pro")g=gearGeo(spec);
   else if(type==="thread-bolt"||type==="thread-nut")g=threadGeo(spec);
   else if(type==="dice-pro")g=diceGeo(spec);
+  else if(type==="cutout-pro")g=cutoutGeo(spec);
   else if(type==="snap-box")g=snapBoxGeo(spec);
   else if(type==="phone-stand-pro")g=phoneStandGeo(spec);
   else g=new THREE.BoxGeometry(20,20,20);
@@ -4235,7 +4757,7 @@ function makerFitText(dims){
 
 /* ================= rebuild + stats ================= */
 var dims={x:0,y:0,z:0},volumeCm3=0,modelBox=new THREE.Box3();
-var partMeshes={},solidMeshes=[],holeMeshes=[],partBoxes={},selHelper=null,selHelpers=[];
+var partMeshes={},solidMeshes=[],holeMeshes=[],inlayMeshes=[],partBoxes={},selHelper=null,selHelpers=[];
 var overInfo={tooBig:false,msgs:[]};
 var cutCache=new Map(),geoCache=new Map();
 function partMatrix(p){
@@ -4422,6 +4944,10 @@ function rebuild(){
     m.geometry.dispose();m.material.dispose();
   });
   partMeshes={};solidMeshes=[];holeMeshes=[];partBoxes={};
+  inlayMeshes.forEach(function(m){
+    modelGroup.remove(m);m.geometry.dispose();m.material.dispose();
+  });
+  inlayMeshes=[];
   if(selHelper){scene.remove(selHelper);selHelper.geometry.dispose();selHelper=null;}
   selHelpers.forEach(function(hh){scene.remove(hh);hh.geometry.dispose();});
   selHelpers=[];
@@ -4516,6 +5042,27 @@ function rebuild(){
       mesh.castShadow=op>.55;mesh.receiveShadow=true;
       if(op<.999)mesh.renderOrder=3; /* glass draws after solid parts */
       solidMeshes.push(mesh);
+      if(p.type==="dice-pro"){
+        /* contrasting number/pip fill inside the engraving — preview
+           only, never in solidMeshes, so the STL keeps the deep empty
+           engraving ready for paint. Stays opaque on glass dice. */
+        var spec2=makerSpecOf(p);
+        var inlayCol=DICE_INLAY_COLORS[spec2.numColor]||
+          DICE_INLAY_COLORS.white;
+        var ig=diceInlayGeometry(p);
+        ig.applyMatrix4(partMatrix(p));
+        if((p.fx||1)*(p.fy||1)*(p.fz||1)<0)flipWinding(ig);
+        var imat=new THREE.MeshStandardMaterial({color:inlayCol,
+          emissive:new THREE.Color(inlayCol),emissiveIntensity:.32,
+          roughness:.38,metalness:spec2.numColor==="gold"?.45:.02,
+          side:THREE.DoubleSide});
+        if(typeof cadState!=="undefined"&&cadState.sectionOn)
+          imat.clippingPlanes=[new THREE.Plane(
+            new THREE.Vector3(-1,0,0),cadState.sectionX)];
+        var imesh=new THREE.Mesh(ig,imat);
+        imesh.renderOrder=2;
+        modelGroup.add(imesh);inlayMeshes.push(imesh);
+      }
     }
     mesh.userData.partId=p.id;
     modelGroup.add(mesh);partMeshes[p.id]=mesh;
@@ -7495,6 +8042,9 @@ var SYNONYMS={
   grip:"handle knob",knob:"handle button dial",clip:"clamp holder grip",
   clamp:"clip holder",dice:"die game roll",die:"dice",
   photo:"picture image relief lithophane plaque keychain logo",
+  cutout:"silhouette outline trace stencil shape image logo keychain standee",
+  silhouette:"cutout outline trace shape stencil",
+  stencil:"cutout silhouette outline shape",
   picture:"photo image relief lithophane",image:"photo picture relief",
   lithophane:"photo relief light picture plaque",
   thread:"bolt nut screw pitch metric",snap:"box lid hinge click latch",
@@ -7651,7 +8201,8 @@ var PART_KW={
   "gear-pro":"gear cog teeth module mesh ratchet cam mechanism axle",
   "thread-bolt":"bolt screw thread metric pitch hex nut",
   "thread-nut":"nut screw thread metric pitch hex bolt",
-  "dice-pro":"dice die d6 d20 roll game pips numbers custom",
+  "dice-pro":"dice die d6 d20 roll game pips numbers custom inlay readable",
+  "cutout-pro":"cutout silhouette outline trace image logo shape keychain standee cookie cutter stencil background remove",
   "snap-box":"box lid snap hinge living flex click container case",
   "phone-stand-pro":"phone stand holder exact fit case cable charger desk"
 };
@@ -7712,9 +8263,13 @@ var SEARCH_TOOLS=[
    kw:"thread bolt nut screw metric pitch hex clearance",
    go:function(){openMaker("thread");}},
   {name:"Dice designer",cat:"Maker tool",icon:"dice",
-   desc:"Balanced d6 and d20, engraved pips or your own letters and numbers on every face.",
-   kw:"dice die d6 d20 roll game pips numbers custom balanced",
+   desc:"Balanced d6 and d20 with huge deep-engraved numbers and pips you can actually read — white, black or gold inlay, your own letters on every face.",
+   kw:"dice die d6 d20 roll game pips numbers custom balanced inlay readable",
    go:function(){openMaker("dice");}},
+  {name:"Image cutout",cat:"Maker tool",icon:"cutout",
+   desc:"Upload a logo, drawing or silhouette — background removed, outline traced and extruded as a flat cutout keychain, standee or cookie cutter.",
+   kw:"cutout silhouette outline trace image logo shape keychain standee cookie cutter stencil background remove upload",
+   go:function(){openMaker("cutout");}},
   {name:"Living hinge & snap-fit box",cat:"Maker tool",icon:"snapbox",
    desc:"A box that clicks shut — one-piece living hinge that flexes, or a stronger separate snap lid.",
    kw:"box lid snap hinge living flex click latch container case",
@@ -8005,7 +8560,7 @@ function updateSearchMeta(){
   if(!libQuery){
     meta.textContent="One search for everything — "+
       allPrebuilts().length+" pre-builts, "+PART_DEFS.length+
-      " parts, chess, photo relief, gears, threads, dice. Plain words work: "+
+      " parts, chess, photo relief, cutout, gears, dice. Plain words work: "+
       "“holder”, “box”, “stand”, “transparent”.";
     return;
   }
@@ -12701,11 +13256,13 @@ var MAKER_STATE={
   gear:{spec:makerDefaultSpec("gear-pro"),teeth2:12,pair:1,peg:1},
   thread:{spec:makerDefaultSpec("thread-bolt")},
   dice:{spec:makerDefaultSpec("dice-pro")},
+  cutout:{spec:makerDefaultSpec("cutout-pro"),preview:null},
   snap:{spec:makerDefaultSpec("snap-box")},
   phone:{spec:makerDefaultSpec("phone-stand-pro"),preset:"13pro-case"}
 };
 var MAKER_TITLES={photo:"Photo relief & lithophane",gear:"Gear & mechanism builder",
   thread:"Thread maker — bolt + nut",dice:"Dice designer",
+  cutout:"Image cutout — silhouette shape",
   snap:"Living hinge & snap-fit box",phone:"Phone stand — exact fit"};
 var gearSpin={on:false,t0:0};
 function mkEl(tag,cls,text){
@@ -12817,12 +13374,13 @@ function makerSpecFor(key){
 }
 function makerTypeFor(key){
   return{photo:"photo-relief",gear:"gear-pro",thread:"thread-bolt",
-    dice:"dice-pro",snap:"snap-box",phone:"phone-stand-pro"}[key];
+    dice:"dice-pro",cutout:"cutout-pro",snap:"snap-box",
+    phone:"phone-stand-pro"}[key];
 }
 function makerApplyToPart(p,spec){
   p._spec=makerClone(spec);
   var dims=makerDims(p.type,spec);
-  var f=p.type==="dice-pro"?(spec.size||22)/20:1;
+  var f=p.type==="dice-pro"?(spec.size||20)/20:1;
   p.w=Math.round(dims.w*f*10)/10;p.d=Math.round(dims.d*f*10)/10;
   p.h=Math.round(dims.h*f*10)/10;
   if(p.type==="gear-pro"){p.count=spec.teeth;p.inner=spec.bore;}
@@ -13223,14 +13781,25 @@ function buildThreadTool(body){
 /* ---------- dice ---------- */
 function buildDiceTool(body){
   var st=MAKER_STATE.dice,spec=st.spec;
-  mkNote(body,"Solid resin dice with engraved faces. Opposite sides "+
-    "always sum the same (7 on a d6, 21 on a d20) so they roll fair "+
-    "for games. Custom letters or numbers on any face.","sub");
+  mkNote(body,"Solid resin dice with huge, deep-engraved numbers "+
+    "and pips. The preview shows them paint-filled in your inlay "+
+    "color so you can read them — the STL keeps the engraving "+
+    "empty, ready to rub paint into after printing. Opposite "+
+    "sides always sum the same (7 on a d6, 21 on a d20) so they "+
+    "roll fair for games.","sub");
   mkSeg(body,"dice",[["d6","d6 — cube"],["d20","d20 — twenty sides"]],
     function(){return spec.kind;},
-    function(v){spec.kind=v;renderMakersKeep("dice");});
+    function(v){
+      if(v==="d20"&&spec.size===20)spec.size=24;
+      if(v==="d6"&&spec.size===24)spec.size=20;
+      spec.kind=v;renderMakersKeep("dice");
+    });
   mkSlider(body,"dice","Size (across faces)",14,36,1,
     function(){return spec.size;},function(v){spec.size=v;},"mm");
+  mkSeg(body,"dice",[["white","White numbers"],["black","Black"],
+    ["gold","Gold"]],
+    function(){return spec.numColor||"white";},
+    function(v){spec.numColor=v;});
   if(spec.kind==="d6"){
     mkToggle(body,"dice","Pips (dots)",function(){return spec.pips;},
       function(v){spec.pips=v;renderMakersKeep("dice");});
@@ -13259,8 +13828,8 @@ function buildDiceTool(body){
     mkText(body,"dice","Symbol on the 20 face",
       function(){return spec.sym20;},
       function(v){spec.sym20=v.toUpperCase();},"20",2);
-    mkNote(body,"Numbers 1–20 engraved, 6 and 9 underlined so you "+
-      "can tell them apart. Put your initial on the 20 face.");
+    mkNote(body,"Numbers 1–20 fill each face, 6 and 9 underlined "+
+      "so you can tell them apart. Put your initial on the 20 face.");
   }
   var readout=mkReadout(body);
   MAKER_READOUTS.dice=function(){
@@ -13290,8 +13859,9 @@ function buildDiceTool(body){
     makerAddParts("dice",parts,spec.kind+" dice",
       "Print with supports under the bottom face, then sand the "+
       "support marks flat — a flat bottom face matters for fair rolls. "+
-      "Paint trick: rub white paint into the engraving and wipe the "+
-      "faces clean so numbers read from across the table.",
+      "The engraving is deep on purpose: rub paint (white, black or "+
+      "gold, matching the inlay color you picked) into the numbers "+
+      "and wipe the faces clean, and they read from across the table.",
       spec.kind+" added — opposite faces sum to "+
         (spec.kind==="d6"?"7":"21")+".");
   }
@@ -13301,6 +13871,150 @@ function buildDiceTool(body){
   add2.addEventListener("click",function(){addDice(2);});
   row.appendChild(add1);row.appendChild(add2);body.appendChild(row);
   MAKER_READOUTS.dice();
+}
+
+/* ---------- image cutout ---------- */
+function buildCutoutTool(body){
+  var st=MAKER_STATE.cutout,spec=st.spec;
+  mkNote(body,"Upload a logo, drawing or silhouette — the "+
+    "background comes off, the outline is traced and smoothed, and "+
+    "it extrudes as a flat cutout: keychain, standee, cookie "+
+    "cutter, stencil. Bold shapes with a plain background trace "+
+    "cleanest.","sub");
+  var file=document.createElement("input");
+  file.type="file";file.accept="image/*";file.hidden=true;
+  body.appendChild(file);
+  var row=mkEl("div","btn-row");
+  var up=mkEl("button","btn btn-dark","Upload image");
+  up.style.flex="1.4";
+  up.addEventListener("click",function(){file.click();});
+  var demo=mkEl("button","btn","Demo star");
+  demo.addEventListener("click",function(){
+    makerGrab("cutout");
+    var dc=demoCutoutGrid();
+    spec.gw=dc.gw;spec.gh=dc.gh;spec.grid=dc.grid;spec.agrid="";
+    spec.name="Demo star";st.preview=null;
+    refreshCutoutPreview();makerChanged("cutout");
+  });
+  row.appendChild(up);row.appendChild(demo);body.appendChild(row);
+  var prevWrap=mkEl("div","cutout-prev");
+  var prevCanvas=document.createElement("canvas");
+  prevCanvas.setAttribute("aria-label",
+    "Traced silhouette preview — dark is the shape that will print");
+  var prevCap=mkEl("span",null,"");
+  prevWrap.appendChild(prevCanvas);prevWrap.appendChild(prevCap);
+  body.appendChild(prevWrap);
+  function refreshCutoutPreview(){
+    var m=cutoutMask(spec);
+    prevCanvas.width=m.gw;prevCanvas.height=m.gh;
+    var cx=prevCanvas.getContext("2d");
+    var img=cx.createImageData(m.gw,m.gh);
+    for(var i=0;i<m.gw*m.gh;i++){
+      var fg=m.mask[i];
+      img.data[i*4]=fg?29:244;
+      img.data[i*4+1]=fg?39:244;
+      img.data[i*4+2]=fg?51:241;
+      img.data[i*4+3]=255;
+    }
+    cx.putImageData(img,0,0);
+    prevCap.textContent=(spec.name||"")+
+      (m.hasAlpha?" · transparent background found":"");
+    return m;
+  }
+  file.addEventListener("change",function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    var url=URL.createObjectURL(f),img=new Image();
+    img.onload=function(){
+      var gw=150,gh=Math.round(gw*img.naturalHeight/img.naturalWidth);
+      if(gh>150){gw=Math.round(gw*150/gh);gh=150;}
+      if(gh<24){gw=Math.round(gw*24/gh);gh=24;}
+      gw=Math.max(24,Math.min(170,gw));
+      var cv=document.createElement("canvas");cv.width=gw;cv.height=gh;
+      var cx=cv.getContext("2d");
+      cx.drawImage(img,0,0,gw,gh);
+      var data=cx.getImageData(0,0,gw,gh).data;
+      var gray=new Uint8Array(gw*gh),alpha=new Uint8Array(gw*gh),i;
+      var hasAlpha=false;
+      for(i=0;i<gw*gh;i++){
+        gray[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+
+          .114*data[i*4+2]);
+        alpha[i]=data[i*4+3];
+        if(alpha[i]<200)hasAlpha=true;
+      }
+      makerGrab("cutout");
+      spec.gw=gw;spec.gh=gh;
+      spec.grid=b64FromBytes(gray);
+      spec.agrid=hasAlpha?b64FromBytes(alpha):"";
+      spec.name=f.name.replace(/\.[^.]+$/,"").slice(0,28);
+      st.preview=url;
+      refreshCutoutPreview();makerChanged("cutout");
+      toast(hasAlpha
+        ?"Image loaded — transparent background, tracing the shape itself."
+        :"Image loaded — if the shape looks wrong, move Threshold or flip Invert.");
+    };
+    img.onerror=function(){toast("That file didn't load as a picture.");};
+    img.src=url;
+    file.value="";
+  });
+  mkSlider(body,"cutout","Size (width)",24,120,1,
+    function(){return spec.width;},function(v){spec.width=v;},"mm");
+  mkSlider(body,"cutout","Thickness",2,10,.5,
+    function(){return spec.thick;},function(v){spec.thick=v;},"mm");
+  mkSlider(body,"cutout","Threshold",5,95,1,
+    function(){return spec.thresh;},function(v){spec.thresh=v;},"%");
+  mkSlider(body,"cutout","Background tolerance",0,60,1,
+    function(){return spec.tol;},function(v){spec.tol=v;},"");
+  mkSlider(body,"cutout","Smooth outline",0,4,1,
+    function(){return spec.smooth;},
+    function(v){spec.smooth=Math.round(v);},"");
+  var trow=mkEl("div","draw-row");
+  body.appendChild(trow);
+  mkToggle(trow,"cutout","Invert",function(){return spec.invert;},
+    function(v){spec.invert=v;});
+  mkToggle(trow,"cutout","Keychain hole",function(){return spec.hole;},
+    function(v){spec.hole=v;});
+  mkNote(body,"Threshold picks how dark counts as shape. Tolerance "+
+    "removes background-colored fringe. White shape on a dark "+
+    "background? Turn Invert on. The preview above is exactly the "+
+    "silhouette that will print.");
+  var readout=mkReadout(body);
+  MAKER_READOUTS.cutout=function(){
+    var m=refreshCutoutPreview();
+    var dims=makerDims("cutout-pro",spec);
+    var ml=makerResinMl("cutout-pro",spec);
+    var cover=Math.round(100*m.count/(m.gw*m.gh));
+    var warn="";
+    if(m.count<24)warn="<br><b>No shape traced yet</b> — move "+
+      "Threshold, lower Tolerance, or flip Invert.";
+    else if(cover>92)warn="<br>Almost the whole picture counts as "+
+      "shape — the background is probably included. Lower Threshold "+
+      "or flip Invert.";
+    readout.innerHTML="<b>"+fmtDims(dims)+"</b> · ~"+ml.toFixed(0)+
+      " ml resin · "+makerFitText(dims)+
+      (makerLivePart("cutout")?" · editing the selected cutout live":"")+
+      "<br>Shape covers "+cover+"% of the picture. Prints flat; "+
+      "tilt it up after adding for a standee, or go thicker with "+
+      "the hole off for a cookie cutter."+warn;
+  };
+  var addRow=mkEl("div","btn-row");
+  var add=mkEl("button","btn btn-dark","Add cutout to plate");
+  add.style.flex="1.4";
+  add.addEventListener("click",function(){
+    var dims=makerDims("cutout-pro",spec);
+    var at=makerPlace(null,dims.w,dims.d);
+    var p=makerPart("cutout-pro",
+      "Cutout"+(spec.name?" — "+spec.name:""),
+      at[0],at[1],0,makerClone(spec),"#2f6f4f");
+    makerAddParts("cutout",[p],p.name,
+      "Print it flat, face up — the outline, holes and keychain "+
+      "hole are real geometry in the STL. Sand the edges lightly "+
+      "and it is ready for a key ring. For a standee, tilt it up "+
+      "and add a base or slot; for a cookie cutter, print thicker "+
+      "and wash it well before food use.",
+      p.name+" added — outline traced, background gone.");
+  });
+  addRow.appendChild(add);body.appendChild(addRow);
+  MAKER_READOUTS.cutout();
 }
 
 /* ---------- snap box ---------- */
@@ -13443,9 +14157,9 @@ function buildPhoneTool(body){
 
 /* ---------- drawer assembly ---------- */
 var MAKER_BUILDERS={photo:buildPhotoTool,gear:buildGearTool,
-  thread:buildThreadTool,dice:buildDiceTool,snap:buildSnapTool,
-  phone:buildPhoneTool};
-var MAKER_ORDER=["photo","gear","thread","dice","snap","phone"];
+  thread:buildThreadTool,dice:buildDiceTool,cutout:buildCutoutTool,
+  snap:buildSnapTool,phone:buildPhoneTool};
+var MAKER_ORDER=["photo","cutout","gear","thread","dice","snap","phone"];
 function renderMakers(openKey){
   var wrap=$("makerTools");if(!wrap)return;
   wrap.innerHTML="";
@@ -13485,6 +14199,7 @@ function loadMakerFromPart(p){
   MAKER_STATE[key].spec=spec;
   if(key==="phone")MAKER_STATE.phone.preset="custom";
   if(key==="photo")MAKER_STATE.photo.preview=null;
+  if(key==="cutout")MAKER_STATE.cutout.preview=null;
   renderMakers(key);
   openMaker(key);
   toast(MAKER_TITLES[key]+" loaded from "+p.name+
